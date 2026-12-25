@@ -130,7 +130,7 @@ fun MemoryTab(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (file.isGlobal) stringResource(R.string.nm_memory_global_title) else file.name,
+                                    text = when (file.name) {\n                                        "GLOBAL.md" -> stringResource(R.string.nm_memory_global_title)\n                                        "USER.md" -> stringResource(R.string.nm_memory_user_title)\n                                        else -> file.name\n                                    },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -153,7 +153,7 @@ fun MemoryTab(
                                 IconButton(onClick = { pendingDelete = file }) {
                                     Icon(
                                         imageVector = Icons.Outlined.DeleteOutline,
-                                        contentDescription = stringResource(R.string.nm_memory_delete_day),
+                                        contentDescription = stringResource(R.string.nm_memory_delete_file),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
@@ -172,7 +172,7 @@ fun MemoryTab(
         }
         AlertDialog(
             onDismissRequest = { selectedFile = null; selectedContent = null },
-            title = { Text(if (name == "GLOBAL.md") stringResource(R.string.nm_memory_global_title) else name) },
+            title = { Text(when (name) {\n                "GLOBAL.md" -> stringResource(R.string.nm_memory_global_title)\n                "USER.md" -> stringResource(R.string.nm_memory_user_title)\n                else -> name\n            }) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
