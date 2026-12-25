@@ -161,3 +161,20 @@ The memory screens and storage abstractions are not yet one interchangeable UI/A
 **Implementation decision:** Do not copy the web MemoryScreen labels onto Android/iOS while silently backing them with a different, file-level model. First define a shared memory contract and decide whether mobile will consume the existing server memory endpoints or present the native markdown memory files as a clearly labeled, narrower experience. Preserve current file-level edit/revoke safety boundaries. The preferred Personal Agent direction is a consistent, structured memory experience, so API parity should be addressed before presenting it as complete.
 
 **Validation note:** This finding is based on source inspection only. No endpoint integration test, Android/iOS build, or device test was run.
+
+
+### Implemented: Android native Memory file review (2026-12-25)
+
+A first native Memory destination has been added to the Android home navigation, immediately after Chat.
+
+- Added `HomeTab.MEMORY` and connected it to the new `MemoryTab` screen.
+- The screen reads the existing `MemoryRepository` rather than creating a second store.
+- It lists the on-device `GLOBAL.md` and dated daily memory files, with available modified-time, size and preview metadata.
+- Tapping a file opens its current contents for review.
+- Dated daily files can be deleted only after an explicit confirmation. The global long-term memory file is not deletable from this screen.
+- Added English default strings and Simplified Chinese strings; other Android locales fall back to the default resources.
+- File listing, reading and deletion are performed on the IO dispatcher rather than blocking the UI thread.
+
+**Important product boundary:** This is a native file-level review surface, not yet the structured memory profile requested for Personal Agent. It does not yet group facts into profile/preferences/people/routines/events, show confidence or source lineage for individual facts, provide entry-level edit/forget for historical notes, or synchronize the same categorized data contract as Web. The UI explicitly tells users it is showing source files, not categorized profile facts. The Web memory screen and mobile file-backed store still need a shared contract before feature parity can be claimed.
+
+**Validation status:** Source files and resource edits were committed to `feature/myagent-mvp` and are being read back for verification. Android build, unit tests, emulator testing and real-device testing have not been run in this environment. This change must not be treated as build-verified until CI or a build environment reports a result.
