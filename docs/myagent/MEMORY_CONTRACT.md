@@ -1,0 +1,54 @@
+# Personal Agent memory contract
+
+**Status:** implemented server contract; client parity is in progress.  
+**Source of truth:** `nanomuse/memory/store.py`, `nanomuse/server/api.py`, and `web/src/types.ts`.
+
+## Product rule
+
+Web, Android and iOS must not silently present different storage models as the same Memory experience. The shared product-level Memory is the server's structured memory store. Markdown files (`GLOBAL.md`, `USER.md`, dated notes) remain a separate file-management surface until a deliberate migration or adapter is implemented.
+
+## Canonical item
+
+The current server returns one object per memory:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | Stable memory identifier; use for forget operations. |
+| `content` | string | The remembered fact or instruction. |
+| `category` | string | Current category key. Existing UI keys include `profile`, `preference`, `people`, `routine`, `constraint`, and `general`; `approval_feedback` may also appear. Clients must tolerate unknown future values. |
+| `created_at` | ISO-8601 string | Creation time. |
+| `source` | string | Origin label; `user` means explicitly added by the user. Clients must display unknown values safely. |
+| `updated_at` | optional ISO-8601 string | Present when the memory was rewritten or merged. |
+
+## Change history
+
+A change record has `id`, `at`, `action`, `before` (array of canonical items), `after` (canonical item or null), `reason`, and `restored`. Current actions are `merge`, `rewrite`, `drop`, and `forget`. A client must not assume this list is closed.
+
+## Endpoints
+
+All endpoints use the existing authenticated API and bearer token:
+
+- `GET /api/memory` → canonical item array.
+- `POST /api/memory` with `{ "content": string, "category": string }` → created canonical item. Empty content is rejected by the store.
+- `DELETE /api/memory/{id}` → `{ "ok": true }`; missing IDs return 404. Forget is logged and can be undone.
+- `GET /api/memory/changes?limit=30` → newest-first change records; limit is 1–200.
+- `POST /api/memory/changes/{id}/restore` → restored change record; missing IDs return 404.
+- `POST /api/memory/tidy?dry_run=1` → preview a tidy-up; `POST /api/memory/tidy` applies one pass and returns a `TidyReport`.
+
+## Client responsibilities
+
+1. Treat the server API as the structured-memory source of truth when connected.
+2. Group by category, but preserve and render unknown categories rather than dropping them.
+3. Show source and timestamps when available; do not turn inferred content into confirmed facts.
+4. Ask for confirmation before forget; refresh the change history after mutations so Undo is available.
+5. Only offer Undo for changes not already restored.
+6. Keep secrets and sensitive-trait inference out of memory.
+7. Clearly label native Markdown file management as a separate capability; do not merge file names or file previews into structured facts.
+
+## Current platform gap
+
+- Web already consumes the structured endpoints and the `MemoryItem` / `MemoryChange` types.
+- Android's current native Memory tab reads Markdown files through `MemoryRepository`; it does not yet consume this contract.
+- iOS's current Memory screen edits Markdown files; it does not yet consume this contract.
+
+This contract documents the existing server behavior; it does not claim Android/iOS API integration or cross-device parity is complete.
