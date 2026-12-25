@@ -130,7 +130,11 @@ fun MemoryTab(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = when (file.name) {\n                                        "GLOBAL.md" -> stringResource(R.string.nm_memory_global_title)\n                                        "USER.md" -> stringResource(R.string.nm_memory_user_title)\n                                        else -> file.name\n                                    },
+                                    text = when (file.name) {
+                                        "GLOBAL.md" -> stringResource(R.string.nm_memory_global_title)
+                                        "USER.md" -> stringResource(R.string.nm_memory_user_title)
+                                        else -> file.name
+                                    },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -172,7 +176,11 @@ fun MemoryTab(
         }
         AlertDialog(
             onDismissRequest = { selectedFile = null; selectedContent = null },
-            title = { Text(when (name) {\n                "GLOBAL.md" -> stringResource(R.string.nm_memory_global_title)\n                "USER.md" -> stringResource(R.string.nm_memory_user_title)\n                else -> name\n            }) },
+            title = { Text(when (name) {
+                "GLOBAL.md" -> stringResource(R.string.nm_memory_global_title)
+                "USER.md" -> stringResource(R.string.nm_memory_user_title)
+                else -> name
+            }) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
