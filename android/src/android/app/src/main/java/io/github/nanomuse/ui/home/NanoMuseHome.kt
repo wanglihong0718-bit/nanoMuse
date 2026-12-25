@@ -88,6 +88,7 @@ import io.github.nanomuse.ui.header.openSoulSettings
 import io.github.nanomuse.ui.header.rememberNanoMuseStatusLine
 import io.github.nanomuse.ui.ideas.IdeasTab
 import io.github.nanomuse.ui.library.LibraryTab
+import io.github.nanomuse.ui.memory.MemoryTab
 import io.github.nanomuse.ui.onboarding.FirstRunSetup
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -584,6 +585,11 @@ fun NanoMuseHome(
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
                                     onRoutineRuns = { navController.safeNavigate(Routes.scheduledTaskRuns(it)) },
                                     onAllRoutines = { navController.safeNavigate(Routes.SCHEDULED_TASKS) },
+                                    bottomInset = bottom,
+                                )
+                                HomeTab.MEMORY -> MemoryTab(
+                                    header = header,
+                                    memoryRepository = memoryRepository,
                                     bottomInset = bottom,
                                 )
                                 HomeTab.LIBRARY -> LibraryTab(
