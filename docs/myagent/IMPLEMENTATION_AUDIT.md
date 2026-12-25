@@ -147,3 +147,17 @@ The following details were checked directly in the current branch source. They r
 4. Implement and validate one platform at a time. Do not label Feed, Ideas, Library, or a file export surface as Today/Memory/Tasks unless the page actually fulfills that role.
 
 **Validation note:** This is a source-level audit only. No app build, automated test, emulator test, or real-device test was run as part of this audit update.
+
+
+### Verified memory capability boundary (2026-12-25)
+
+The memory screens and storage abstractions are not yet one interchangeable UI/API across clients. This matters before adding a Memory tab.
+
+- The web MemoryScreen calls the server endpoints GET /api/memory, GET /api/memory/changes, POST /api/memory, DELETE /api/memory/{id}, POST /api/memory/tidy, and POST /api/memory/changes/{id}/restore. It presents categorized MemoryItem records, source/time metadata, forget, tidy-up and undo.
+- Android's MemoryRepository currently manages markdown files: GLOBAL.md, USER.md and dated daily logs. It exposes file listing/read/write/delete and entry-level revoke/replace operations. It does not expose the same categorized MemoryItem / MemoryChange API used by the web screen.
+- iOS home navigation currently mirrors Android's five tabs (Chat / Feed / Ideas / Goals / Library). Its current Library room is not a dedicated structured memory review screen either.
+- The Android and iOS agent profile surfaces expose memory-related file access, but that is not equivalent to the web MemoryScreen's categorized memory list, change history and undo flow.
+
+**Implementation decision:** Do not copy the web MemoryScreen labels onto Android/iOS while silently backing them with a different, file-level model. First define a shared memory contract and decide whether mobile will consume the existing server memory endpoints or present the native markdown memory files as a clearly labeled, narrower experience. Preserve current file-level edit/revoke safety boundaries. The preferred Personal Agent direction is a consistent, structured memory experience, so API parity should be addressed before presenting it as complete.
+
+**Validation note:** This finding is based on source inspection only. No endpoint integration test, Android/iOS build, or device test was run.
