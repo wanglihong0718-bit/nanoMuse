@@ -47,6 +47,7 @@ import com.openminis.app.R
 import com.openminis.app.data.repository.MemoryRepository
 import com.openminis.app.ui.theme.ChatColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -62,6 +63,7 @@ fun MemoryTab(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var files by remember { mutableStateOf<List<MemoryRepository.MemoryFileInfo>?>(null) }
     var selectedFile by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<MemoryRepository.MemoryFileInfo?>(null) }
@@ -202,12 +204,16 @@ fun MemoryTab(
             confirmButton = {
                 TextButton(onClick = {
                     pendingDelete = null
-                    val deleted = memoryRepository?.deleteFile(deleting.name) == true
-                    if (deleted) {
-                        files = files.orEmpty().filterNot { it.name == deleting.name }
-                        Toast.makeText(context, R.string.nm_memory_deleted, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(context, R.string.nm_memory_delete_failed, Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        val deleted = withContext(Dispatchers.IO) {
+                            memoryRepository?.deleteFile(deleting.name) == true
+                        }
+                        if (deleted) {
+                            files = files.orEmpty().filterNot { it.name == deleting.name }
+                            Toast.makeText(context, R.string.nm_memory_deleted, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, R.string.nm_memory_delete_failed, Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }) {
                     Text(stringResource(R.string.nm_memory_delete))
