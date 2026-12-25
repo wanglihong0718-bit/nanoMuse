@@ -169,9 +169,9 @@ A first native Memory destination has been added to the Android home navigation,
 
 - Added `HomeTab.MEMORY` and connected it to the new `MemoryTab` screen.
 - The screen reads the existing `MemoryRepository` rather than creating a second store.
-- It lists the on-device `GLOBAL.md` and dated daily memory files, with available modified-time, size and preview metadata.
+- It lists the on-device `GLOBAL.md`, `USER.md` and dated daily memory files, with available modified-time, size and preview metadata.
 - Tapping a file opens its current contents for review.
-- Dated daily files can be deleted only after an explicit confirmation. The global long-term memory file is not deletable from this screen.
+- `USER.md` and dated daily files can be deleted only after an explicit confirmation. The global long-term memory file is not deletable from this screen.
 - Added English default strings and Simplified Chinese strings; other Android locales fall back to the default resources.
 - File listing, reading and deletion are performed on the IO dispatcher rather than blocking the UI thread.
 
