@@ -178,3 +178,13 @@ A first native Memory destination has been added to the Android home navigation,
 **Important product boundary:** This is a native file-level review surface, not yet the structured memory profile requested for Personal Agent. It does not yet group facts into profile/preferences/people/routines/events, show confidence or source lineage for individual facts, provide entry-level edit/forget for historical notes, or synchronize the same categorized data contract as Web. The UI explicitly tells users it is showing source files, not categorized profile facts. The Web memory screen and mobile file-backed store still need a shared contract before feature parity can be claimed.
 
 **Validation status:** Source files and resource edits were committed to `feature/myagent-mvp` and are being read back for verification. Android build, unit tests, emulator testing and real-device testing have not been run in this environment. This change must not be treated as build-verified until CI or a build environment reports a result.
+
+
+### Implemented: iOS native Memory destination (2026-12-25)
+
+- Added a Memory destination immediately after Chat in the iOS home tab model and bottom navigation.
+- Reused the existing `MemoryManagementView` inside a navigation stack rather than creating a second iOS memory store or a duplicate editor.
+- The reused screen already lists `GLOBAL.md` and the other Markdown memory files, supports opening/editing file contents, and supports deleting non-global files. It also retains its existing global memory-enabled toggle and iCloud sync action when available.
+- This is still a file-backed management experience, not the structured/categorized profile memory contract used by the Web client. The Android screen currently offers review and confirmed deletion; the iOS screen also has file editing. The two native clients therefore do not yet have identical interaction parity.
+
+**Validation status:** Swift source changes were committed and read back. No Xcode build, simulator test or real-device test has been run. The repository's inspected Android workflow builds Android only; the general CI workflow covers Python/Web/relay paths and is not an iOS build result.
