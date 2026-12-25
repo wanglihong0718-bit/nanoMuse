@@ -1,0 +1,82 @@
+# Personal Agent: repository implementation audit
+
+**Branch:** `feature/myagent-mvp`  
+**Audit date:** 2026-12-25  
+**Purpose:** Record what the nanoMuse fork already provides before implementing the Personal Agent product layer.
+
+## Executive finding
+
+The repository already contains native Android and iOS applications, a responsive React web client, and a shared Python agent/runtime. A new mobile application does not need to be created from scratch. The most cost-effective route is to reuse the existing native clients and runtime, then simplify and configure their product experience around Personal Agent.
+
+This audit is based on source and documentation inspection. It is not a claim that the current fork already satisfies the Personal Agent MVP acceptance criteria.
+
+## Existing platform foundations
+
+| Product area | Existing implementation | Implication for Personal Agent |
+|---|---|---|
+| Android app | Native Kotlin / Jetpack Compose app under `android/src/android` | Reuse native app shell, permissions, notifications, voice and device integrations. |
+| iOS app | Native SwiftUI app under `android/src/ios` | Reuse the iPhone app and its platform-specific integrations. |
+| Web companion | React + TypeScript + Tailwind under `web/src` | Reuse for larger-screen chat, memory review and task management. |
+| Agent runtime | Python agent loop and tool system under `nanomuse/agent` and `nanomuse/tools` | Keep one execution and safety model instead of duplicating agent logic in clients. |
+| Memory | SQLite-backed memory store and consolidation under `nanomuse/memory` | Reuse the current store first; validate fields and lifecycle before adding schema. |
+| Goals and reminders | Goals store, reminder store, scheduled-task support and mobile notification code | Reuse for task capture, reminders and bounded proactive assistance. |
+| Voice | Native voice input/output components exist on both mobile platforms; web has browser-side dictation support | Prefer native voice on phones; treat browser speech as a web fallback. |
+| Device integrations | Android and iOS contain separate platform code for permissions and device capabilities | Implement and test Android and iOS integrations separately. |
+
+## Source locations inspected
+
+- `docs/architecture.md`: agent loop, Sentinel, memory, goals, server and UI protocol.
+- `docs/android.md` and `docs/ios.md`: native app architecture, platform constraints and build process.
+- `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/NanoMuseHome.kt`: Android mobile home shell and tab composition.
+- `android/src/android/app/src/main/java/io/github/nanomuse/ui/home/HomeTab.kt`: Android bottom navigation.
+- `android/src/ios/NanoMuse/NanoMuseFirstRun.swift`: iOS first-run flow.
+- `android/src/ios/NanoMuse/NanoMuseAgentPage.swift`: iOS agent profile and activity surface.
+- `web/src/App.tsx`: responsive web navigation and screen composition.
+- `web/src/screens/ChatScreen.tsx`, `MemoryScreen.tsx`, and `GoalsScreen.tsx`: web chat, memory and goal experiences.
+- `nanomuse/server/api.py` and `docs/app.md`: server API and client integration contract.
+
+## Product gaps to address
+
+1. **Product focus:** the upstream app exposes a broad agent/workbench feature set. Personal Agent needs a simpler everyday-assistant entry point and navigation.
+2. **Memory experience:** existing memory operations are reusable, but Personal Agent needs a clear user-facing structure for profile facts, preferences, people, routines and notable events, with source and confidence shown only when available.
+3. **Task experience:** connect natural-language capture to the existing goals/reminders capabilities with explicit confirmation and a clear result.
+4. **Proactive assistance:** begin with bounded, explainable reminders and a daily briefing. Do not introduce an unbounded autonomous loop.
+5. **Cross-platform consistency:** Android, iOS and web should share product concepts while respecting native permission and background-execution differences.
+6. **Brand and licensing:** retain upstream attribution and GPL-3.0-or-later obligations. Do not alter package IDs, protocol identifiers or upstream-owned files casually.
+
+## Implementation sequence
+
+### Phase 1: safe product layer
+
+- Keep all work on `feature/myagent-mvp`.
+- Preserve upstream agent execution, Sentinel approval gates and existing data stores.
+- Define a compact Personal Agent information architecture around Chat, Today, Memory and Tasks.
+- Map existing screens and APIs to those product areas before replacing navigation.
+- Add a Personal Agent system/persona configuration without hard-coding API keys or private user data.
+
+### Phase 2: mobile-first vertical slice
+
+- Make the phone's first-run and home experience clearly communicate Personal Agent.
+- Deliver voice/text conversation using the existing native clients.
+- Make memory review and deletion easy to reach.
+- Capture tasks/reminders through natural language and confirm consequential changes.
+- Keep the web client as a companion for memory and task management.
+
+### Phase 3: validation
+
+- Run the repository-prescribed Android unit/build checks and iOS Xcode build on a macOS runner.
+- Run web lint, typecheck, tests and production build.
+- Test microphone and notification permission paths, background/resume behavior and memory deletion on real devices.
+- Report only test results that were actually run; do not imply real-device validation from source inspection.
+
+## Constraints and current limitations
+
+- GitHub source edits can be committed from this workflow, but a successful GitHub commit is not the same as a successful app build.
+- Android builds require the repository's JDK/NDK and native dependency setup.
+- iOS builds require macOS and Xcode.
+- Device-specific permission, notification and background behavior requires real Android/iOS devices.
+- No model API key is to be committed to source control or embedded in the web client.
+
+## Next engineering task
+
+Trace the existing Android home shell, iOS home/navigation composition and web navigation in detail. Then implement the smallest shared Personal Agent product layer without replacing the underlying runtime or breaking existing chat, memory, goals and safety flows.
