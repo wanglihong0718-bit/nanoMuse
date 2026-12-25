@@ -2,19 +2,24 @@
 
 ## Product goal
 
-Build a web-first Personal AI Assistant experience on top of nanoMuse. The first release should demonstrate a coherent user journey rather than duplicate every nanoMuse capability.
+Build a mobile-app-first Personal AI Assistant experience on top of nanoMuse, with a companion web experience for access, review, and management. The phone app is the primary product: voice-first interaction, personal context, everyday tasks, and timely assistance. The first release should demonstrate a coherent mobile user journey rather than duplicate every nanoMuse capability.
 
 ## Target user and problem
 
-A person who wants one assistant to understand natural-language requests, remember useful personal context, manage everyday plans, and offer timely help. The product must make stored memories visible and controllable.
+A person who wants a phone-based assistant to understand natural-language and voice requests, remember useful personal context, manage everyday plans, and offer timely help. The product must make stored memories visible and controllable on mobile, with a companion web experience where useful.
 
 ## MVP scope
 
-### P0: Core experience
-- A focused MyAgent web entry point with a clear assistant identity.
+### P0: Core mobile experience
+- A phone-first MyAgent app experience with a clear assistant identity and mobile navigation.
+- Voice-first conversation, with text input always available as a fallback.
 - Text conversation using the existing nanoMuse agent/runtime and model configuration.
-- Voice input/output where the existing browser/runtime capabilities support it; gracefully fall back to text when unavailable.
+- Mobile-friendly permission onboarding and clear explanations of microphone, notification, and other device access.
 - A first-run explanation of what is stored and how the user can inspect or remove it.
+
+### Companion web experience
+- A responsive web client for account access, conversation continuity, memory review, and task management.
+- Keep core assistant capabilities consistent across app and web where the runtime supports them; do not make web the primary product surface.
 
 ### P1: Personal memory
 - Reuse nanoMuse's existing memory store and retrieval APIs rather than creating a competing memory database.
@@ -34,9 +39,16 @@ A person who wants one assistant to understand natural-language requests, rememb
 - Provide controls to pause proactive messages and adjust quiet hours.
 - No unbounded autonomous loop or external side effects without user approval.
 
+## Platform strategy
+
+- Primary: mobile app, designed around voice interaction, quick capture, notifications, and on-the-go assistance.
+- Companion: responsive web experience for larger-screen conversations, memory review, and task/calendar management.
+- Shared: one account and one Agent runtime with synchronized conversations, memories, tasks, and preferences where supported.
+- Device integrations such as contacts, calendar, location, notifications, and background execution must be permission-based, platform-specific, and introduced incrementally. Do not claim native OS integration until implemented and tested.
+
 ## Core interaction flow
 
-1. User sends text or voice input.
+1. User speaks or types in the mobile app; the companion web client also supports text input and voice where available.
 2. Agent interprets intent and extracts required parameters.
 3. If required information is missing, ask one concise follow-up question.
 4. Before a consequential action, show what will happen and request confirmation.
