@@ -93,3 +93,12 @@ Trace the existing Android home shell, iOS home/navigation composition and web n
 - Added `test_personal_agent_guidance_is_in_system_prompt` in `tests/test_agent.py` to check that the runtime includes these instructions in its system prompt.
 
 **Validation status:** Source changes are committed. The automated test has been added but has not yet been executed in a project build environment. No Android APK, iOS build or real-device test has been produced at this stage.
+
+
+### Implemented: Personal Agent app display name
+
+- Android launcher/app label now displays **Personal Agent** through the shared `app_name` resource.
+- iOS main app display name now displays **Personal Agent**; the Share extension and Files provider display names use matching Personal Agent branding.
+- Internal package identifiers, bundle identifiers, source module names, upstream protocol identifiers and repository/package names are intentionally unchanged to avoid breaking app identity, upgrades, sync or integrations.
+
+**Validation status:** The resource/project-file edits are committed. Android/iOS builds have not yet been run, so the display-name change still needs platform build validation.
