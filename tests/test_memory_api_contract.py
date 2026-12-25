@@ -70,3 +70,20 @@ def test_memory_contract_rejects_missing_ids_and_accepts_unknown_categories(
     assert created.json()["category"] == "future_category"
 
     assert memory_api.delete("/api/memory/not-a-real-memory-id").status_code == 404
+
+
+def test_health_probe_is_public_but_memory_api_requires_bearer_token(
+    memory_api: TestClient,
+) -> None:
+    health = memory_api.get("/api/health")
+    assert health.status_code == 200
+    assert health.json()["ok"] is True
+    assert health.json()["auth"] is True
+
+    memory_api.headers.pop("Authorization")
+    assert memory_api.get("/api/state").status_code == 401
+
+    # A client can still distinguish a reachable server from failed authentication.
+    health_without_credentials = memory_api.get("/api/health")
+    assert health_without_credentials.status_code == 200
+    assert health_without_credentials.json()["ok"] is True
