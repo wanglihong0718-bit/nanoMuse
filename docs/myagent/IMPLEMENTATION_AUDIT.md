@@ -111,3 +111,39 @@ Trace the existing Android home shell, iOS home/navigation composition and web n
 - No package/application ID or protocol identifier was changed.
 
 **Validation status:** Resource edits are committed. A build and language-switch smoke test are still pending.
+
+
+### Verified navigation baseline: mobile and web (2026-12-25)
+
+The following details were checked directly in the current branch source. They refine the earlier high-level audit and should guide the next UI change.
+
+#### Android
+
+- The native Android app already opens into the main conversation. The chat remains composed while other tabs are shown, preserving the current conversation state.
+- The current bottom navigation is **Chat / Feed / Ideas / Goals / Library** (ui/home/HomeTab.kt).
+- The corresponding pages are wired in ui/home/NanoMuseHome.kt.
+- **Library is not the memory manager**: ui/library/LibraryTab.kt scans agent-created artifacts and media files. It must not be relabeled as Memory.
+- Goals includes the existing routine/scheduled-task entry points. The overflow menu on Goals links to the full scheduled-task list.
+- The chat page receives the existing MemoryRepository, but this does not by itself provide a dedicated, user-facing memory review screen on Android.
+- Therefore, the next Android navigation change should not simply rename the five existing tabs. A real Memory destination and its supported read/delete operations must be mapped first; then the mobile information architecture can be changed without hiding or misrepresenting upstream capabilities.
+
+#### Web companion
+
+- web/src/App.tsx already lazy-loads dedicated MemoryScreen, GoalsScreen, and ChatScreen components.
+- The web store supports a memory tab route, and the app renders MemoryScreen when that tab is selected.
+- This is a useful starting point for defining the memory experience consistently, but the web implementation still needs to be compared with the underlying memory API and Android/iOS capabilities before claiming full feature parity.
+
+#### iOS
+
+- The native iOS first-run flow is implemented in NanoMuseFirstRun.swift and includes model/provider setup and notification onboarding.
+- The agent profile/activity surface in NanoMuseAgentPage.swift exposes a Memory file card, but this source inspection does not establish that it is equivalent to the web memory review and deletion workflow.
+- The iOS home tab/navigation owner still needs to be traced before making cross-platform navigation changes.
+
+#### Immediate next implementation step
+
+1. Trace the exact web MemoryScreen data contract and the memory repository operations available to Android/iOS.
+2. Trace the iOS home tab/navigation owner and its current destinations.
+3. Define a single Personal Agent navigation model around **Chat, Today, Memory, and Tasks**, mapping each destination to a real existing or newly implemented screen.
+4. Implement and validate one platform at a time. Do not label Feed, Ideas, Library, or a file export surface as Today/Memory/Tasks unless the page actually fulfills that role.
+
+**Validation note:** This is a source-level audit only. No app build, automated test, emulator test, or real-device test was run as part of this audit update.
