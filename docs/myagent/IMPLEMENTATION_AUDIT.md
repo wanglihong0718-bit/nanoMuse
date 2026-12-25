@@ -200,3 +200,11 @@ A first native Memory destination has been added to the Android home navigation,
 - This does **not** yet connect Android or iOS to the structured API. Their current Memory tabs still manage local Markdown files. A mobile API client/authentication and account/session lifecycle must be traced before implementing that integration.
 
 **Validation status:** Both new files were read back from the feature branch. The new pytest file has not been executed in this environment, and no CI result has been obtained. Do not treat the tests as passing until a workflow or local test run confirms it.
+
+
+### Native-to-server connectivity boundary (2026-12-25)
+
+- The structured `/api/memory` endpoints are served by the Python app server launched with `nanomuse serve` (default loopback port 8787); remote devices require an intentional LAN bind and the app-server bearer token.
+- Android/iOS `NanoMuseCloud` clients talk to the separate Cloud relay's `/v1/…` API. Its `nm_…` provider key is not the Python app-server token, and the relay is not the host for `/api/memory`.
+- No existing native pairing flow for the Python app-server URL/token has been verified. Therefore native structured-memory API calls must not be wired to `NanoMuseCloud.baseURL` or its provider key.
+- Next implementation slice: define secure server pairing (URL + server token), persistence/keychain storage, account/server switch semantics, LAN/HTTPS guidance, and connection/error states; then implement the shared REST client and native structured-memory views.
