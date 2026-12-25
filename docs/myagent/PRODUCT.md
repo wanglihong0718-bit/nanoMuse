@@ -1,4 +1,4 @@
-# MyAgent MVP
+# Personal Agent MVP
 
 ## Product goal
 
@@ -12,7 +12,7 @@ A person who wants a phone-based assistant to understand natural-language and vo
 
 ### P0: Core mobile experience
 
-- A phone-first MyAgent app experience with clear assistant identity and mobile navigation.
+- A phone-first Personal Agent app experience with clear assistant identity and mobile navigation.
 - Voice-first conversation, with text input always available as a fallback.
 - Conversation powered by the existing nanoMuse agent/runtime and model configuration.
 - Mobile-friendly permission onboarding with clear explanations of microphone, notifications, and any other device access.
@@ -27,7 +27,7 @@ A person who wants a phone-based assistant to understand natural-language and vo
 ### P1: Personal memory
 
 - Reuse nanoMuse's existing memory store and retrieval APIs rather than creating a competing memory database.
-- Add a MyAgent-facing memory view that groups useful facts into profile, preferences, people/relationships, routines, and notable events.
+- Add a Personal Agent memory view that groups useful facts into profile, preferences, people/relationships, routines, and notable events.
 - Display source, created/updated time, and confidence when those fields exist in the underlying data.
 - Support user review and deletion through existing supported memory operations.
 - Do not infer sensitive traits or present uncertain model guesses as facts.
