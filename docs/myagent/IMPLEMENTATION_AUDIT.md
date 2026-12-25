@@ -208,3 +208,14 @@ A first native Memory destination has been added to the Android home navigation,
 - Android/iOS `NanoMuseCloud` clients talk to the separate Cloud relay's `/v1/…` API. Its `nm_…` provider key is not the Python app-server token, and the relay is not the host for `/api/memory`.
 - No existing native pairing flow for the Python app-server URL/token has been verified. Therefore native structured-memory API calls must not be wired to `NanoMuseCloud.baseURL` or its provider key.
 - Next implementation slice: define secure server pairing (URL + server token), persistence/keychain storage, account/server switch semantics, LAN/HTTPS guidance, and connection/error states; then implement the shared REST client and native structured-memory views.
+
+
+### Server connection probe contract (2026-12-25)
+
+- Confirmed `GET /api/health` is an unauthenticated reachability probe. Its response includes `ok`, server `version`, and whether authentication is enabled (`auth`). It does not grant access to personal data.
+- Confirmed `GET /api/state` and `GET /api/memory` use the bearer-token auth dependency. A client should first call health to distinguish an unreachable server from a reachable server, then make an authenticated request to verify credentials.
+- Extended `tests/test_memory_api_contract.py` with a handshake test: health remains available without credentials while the protected state endpoint returns 401 when the bearer token is absent.
+- Android's existing `EncryptedPrefsFactory.safeCreate` deliberately has a plaintext fallback after encryption failures. It must **not** be used for the new app-server token. The pairing store must fail closed if secure storage is unavailable.
+- No reusable general-purpose iOS Keychain pairing abstraction was confirmed in the inspected native sources. The Cloud sign-in/session store remains a separate credential domain.
+
+**Validation status:** The test source and this audit update are committed and read back. Pytest has not been run; no workflow run was returned for this commit. Native pairing UI/client work remains pending.
