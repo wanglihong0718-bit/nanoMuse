@@ -18,7 +18,7 @@ The current server returns one object per memory:
 | `category` | string | Current category key. Existing UI keys include `profile`, `preference`, `people`, `routine`, `constraint`, and `general`; `approval_feedback` may also appear. Clients must tolerate unknown future values. |
 | `created_at` | ISO-8601 string | Creation time. |
 | `source` | string | Origin label; `user` means explicitly added by the user. Clients must display unknown values safely. |
-| `updated_at` | optional ISO-8601 string | Present when the memory was rewritten or merged. |
+| `updated_at` | string | ISO-8601 when rewritten or merged; currently an empty string for a never-updated item. |
 
 ## Change history
 
@@ -56,7 +56,7 @@ This contract documents the existing server behavior; it does not claim Android/
 
 ## Connectivity and authentication boundary
 
-The structured endpoints above belong to the Python app server started by `nanomuse serve` (default `http://127.0.0.1:8787`). For another device on the same network, the server must be deliberately exposed on the LAN (for example, `nanomuse serve --host 0.0.0.0`) and the client must send `Authorization: Bearer <server token>`. The server's token is distinct from the nanoMuse Cloud relay's `nm_…` provider key.
+The structured endpoints above belong to the Python app server started by `nanomuse serve` (default `http://127.0.0.1:8787`). For another device on the same network, the server must be deliberately exposed on the LAN (for example, `nanomuse serve --host 0.0.0.0`) and the client must send `Authorization: Bearer <server token>`. The server's token is distinct from the nanoMuse Cloud relay's `nm_…` provider key. The default app server is plain HTTP; do not send its bearer token over an untrusted/public network. Remote use needs a trusted VPN or a properly configured HTTPS reverse proxy.
 
 The native Android and iOS `NanoMuseCloud` clients currently authenticate to the Cloud relay's `/v1/…` endpoints. That relay is not the Python app server and does not expose these `/api/memory` routes. Reusing the Cloud relay base URL or its provider key for structured-memory requests would therefore be incorrect.
 
