@@ -72,9 +72,10 @@
     <string name="nm_memory_loading">Loading memory…</string>
     <string name="nm_memory_empty">No memory notes have been saved yet.</string>
     <string name="nm_memory_intro">Review the memory notes currently stored on this phone. This view shows source files, not categorized profile facts.</string>
+    <string name="nm_memory_user_title">User profile memory</string>
     <string name="nm_memory_global_title">Long-term memory</string>
     <string name="nm_memory_no_preview">No preview available</string>
-    <string name="nm_memory_delete_day">Delete this day's memory file</string>
+        <string name="nm_memory_delete_file">Delete this memory file</string>
     <string name="nm_memory_close">Close</string>
     <string name="nm_memory_delete_title">Delete memory file?</string>
     <string name="nm_memory_delete_confirm">Delete %1$s and all notes stored in it? This cannot be undone.</string>
