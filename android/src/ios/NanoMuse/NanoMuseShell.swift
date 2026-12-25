@@ -35,12 +35,13 @@ enum NanoMuseShellPrefs {
 // MARK: - Tabs
 
 enum NanoMuseTab: String, CaseIterable, Identifiable {
-    case chat, feed, ideas, goals, library
+    case chat, memory, feed, ideas, goals, library
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .chat: return AppLocalized("tab.chat") // its own key: 聊天 as on Android, not upstream's 闲聊
+        case .memory: return "Memory"
         case .feed: return AppLocalized("Feed")
         case .ideas: return AppLocalized("Ideas")
         case .goals: return AppLocalized("Goals")
@@ -51,6 +52,7 @@ enum NanoMuseTab: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .chat: return "bubble.left"
+        case .memory: return "book.closed"
         case .feed: return "doc.text"
         case .ideas: return "lightbulb"
         case .goals: return "checkmark.square"
@@ -61,6 +63,7 @@ enum NanoMuseTab: String, CaseIterable, Identifiable {
     var selectedSymbol: String {
         switch self {
         case .chat: return "bubble.left.fill"
+        case .memory: return "book.closed.fill"
         case .feed: return "doc.text.fill"
         case .ideas: return "lightbulb.fill"
         case .goals: return "checkmark.square.fill"
@@ -990,6 +993,8 @@ struct NanoMuseHomeView: View {
         switch tab {
         case .chat:
             EmptyView()
+        case .memory:
+            NavigationStack { MemoryManagementView() }
         case .feed:
             NanoMuseFeedRoom(
                 chrome: chrome,
@@ -1137,7 +1142,7 @@ struct NanoMuseBottomBar: View {
     /// Regular on an iPad: the pill takes the column's width, the composer's.
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    /// The indicator capsule behind the selected glyph, centred in its slot; the five slots share
+    /// The indicator capsule behind the selected glyph, centred in its slot; the six slots share
     /// the pill's width equally.
     static let tabSize = CGSize(width: 60, height: 46)
     /// The pill's padding above and below the slots.
