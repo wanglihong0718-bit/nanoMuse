@@ -188,3 +188,15 @@ A first native Memory destination has been added to the Android home navigation,
 - This is still a file-backed management experience, not the structured/categorized profile memory contract used by the Web client. The Android screen currently offers review and confirmed deletion; the iOS screen also has file editing. The two native clients therefore do not yet have identical interaction parity.
 
 **Validation status:** Swift source changes were committed and read back. No Xcode build, simulator test or real-device test has been run. The repository's inspected Android workflow builds Android only; the general CI workflow covers Python/Web/relay paths and is not an iOS build result.
+
+
+
+### Structured memory contract established (2026-12-25)
+
+- Added `docs/myagent/MEMORY_CONTRACT.md` to record the existing structured memory item, change-history, and REST endpoint contract.
+- Confirmed the canonical item fields from the server and Web types: `id`, `content`, `category`, `created_at`, `source`, and optional `updated_at`.
+- Confirmed change history supports merge/rewrite/drop/forget records and restore; clients must tolerate unknown category and action values.
+- Added `tests/test_memory_api_contract.py` to cover add/list/forget/change-history/restore behavior and forward-compatible categories.
+- This does **not** yet connect Android or iOS to the structured API. Their current Memory tabs still manage local Markdown files. A mobile API client/authentication and account/session lifecycle must be traced before implementing that integration.
+
+**Validation status:** Both new files were read back from the feature branch. The new pytest file has not been executed in this environment, and no CI result has been obtained. Do not treat the tests as passing until a workflow or local test run confirms it.
