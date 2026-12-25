@@ -102,3 +102,12 @@ Trace the existing Android home shell, iOS home/navigation composition and web n
 - Internal package identifiers, bundle identifiers, source module names, upstream protocol identifiers and repository/package names are intentionally unchanged to avoid breaking app identity, upgrades, sync or integrations.
 
 **Validation status:** The resource/project-file edits are committed. Android/iOS builds have not yet been run, so the display-name change still needs platform build validation.
+
+
+### Follow-up: localized Android app name
+
+- Updated the Android launcher name in the base and translated `strings.xml` resources so the app does not revert to the upstream name when the device language changes.
+- Existing translated resources that already used **Personal Agent** were left unchanged.
+- No package/application ID or protocol identifier was changed.
+
+**Validation status:** Resource edits are committed. A build and language-switch smoke test are still pending.
