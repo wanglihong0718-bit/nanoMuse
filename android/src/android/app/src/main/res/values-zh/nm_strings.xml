@@ -63,6 +63,22 @@
     <string name="nm_tab_ideas">点子</string>
     <string name="nm_tab_goals">目标</string>
     <string name="nm_tab_library">资源库</string>
+
+    <string name="nm_tab_memory">记忆</string>
+    <string name="nm_memory_unavailable">当前设备暂时无法访问记忆。</string>
+    <string name="nm_memory_loading">正在加载记忆…</string>
+    <string name="nm_memory_empty">还没有保存记忆。</string>
+    <string name="nm_memory_intro">查看当前保存在这部手机上的记忆记录。这里展示的是记忆文件，并非分类整理后的用户画像。</string>
+    <string name="nm_memory_global_title">长期记忆</string>
+    <string name="nm_memory_no_preview">暂无预览</string>
+    <string name="nm_memory_delete_day">删除当天的记忆文件</string>
+    <string name="nm_memory_close">关闭</string>
+    <string name="nm_memory_delete_title">删除记忆文件？</string>
+    <string name="nm_memory_delete_confirm">确定删除 %1$s 及其中的全部记录吗？此操作无法撤销。</string>
+    <string name="nm_memory_cancel">取消</string>
+    <string name="nm_memory_deleted">记忆文件已删除。</string>
+    <string name="nm_memory_delete_failed">无法删除此记忆文件。</string>
+    <string name="nm_memory_delete">删除</string>
     <string name="nm_more">更多</string>
     <string name="nm_open_drawer">对话</string>
 
