@@ -98,7 +98,7 @@ import java.util.UUID
 
 /**
  * nanoMuse's home, in Muse's shape: the app opens on a conversation, not a list. A bottom bar
- * switches between the chat and the Ideas / Goals / Library pages, a drawer holds the main chat
+ * switches between Chat, Memory, Feed, Ideas, Goals and Library, a drawer holds the main chat
  * and the side chats, and everything that used to be the OpenMinis session list is one tap
  * further in (the archive glyph in the drawer). Rendered by `Routes.SESSION_LIST` in compact
  * windows; wide windows keep the upstream list/detail split.
