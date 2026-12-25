@@ -80,3 +80,16 @@ This audit is based on source and documentation inspection. It is not a claim th
 ## Next engineering task
 
 Trace the existing Android home shell, iOS home/navigation composition and web navigation in detail. Then implement the smallest shared Personal Agent product layer without replacing the underlying runtime or breaking existing chat, memory, goals and safety flows.
+
+
+## Development progress
+
+### Implemented: Personal Agent behavior guidance
+
+- Added a dedicated `Personal Agent behaviour` section to the shared agent system prompt in `nanomuse/prompts.py`.
+- The guidance asks the agent to distinguish common request intents, identify required task inputs, ask one concise clarification when essential, and verify completion before reporting success.
+- Added memory quality guidance: prioritize durable and useful information, distinguish explicit facts from uncertain inferences, avoid secrets and sensitive-trait inference, and update rather than duplicate corrected memories.
+- Added bounded proactive-assistance guidance based on user-approved reminders, scheduled tasks and goals.
+- Added `test_personal_agent_guidance_is_in_system_prompt` in `tests/test_agent.py` to check that the runtime includes these instructions in its system prompt.
+
+**Validation status:** Source changes are committed. The automated test has been added but has not yet been executed in a project build environment. No Android APK, iOS build or real-device test has been produced at this stage.
