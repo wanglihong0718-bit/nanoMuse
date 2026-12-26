@@ -2547,6 +2547,7 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     fired = client.post(f"/api/reminders/{items[0]['id']}/fire").json()
     assert fired["status"] == "active" and fired["fired"] == 0, "claim is not completion"
     wait_idle(service, side["id"])
+    assert "Asia/Shanghai" in llm.calls[-1]["messages"][0].content
     fired = client.get("/api/reminders?all=1").json()[-1]
     assert fired["status"] == "done" and fired["fired"] == 1 and fired["next_at"] is None
     notice = [e for e in events_of(client, side["id"], "notice") if e.get("source") == "reminder"]
