@@ -15,9 +15,10 @@ class Tasks(BaseTool):
     description: str = (
         "Manage the user's standalone checklist tasks. These are things the user intends to "
         "complete, not timed reminders, agent routines, or steps inside a long-term goal. "
-        "Actions: create (title, optional description, due_at ISO date/time, priority low/normal/high), "
-        "list, update (task_id and any of title/description/due_at/priority/status), delete (task_id). "
-        "Use status='done' only when the user says the task is completed; use status='open' to reopen. "
+        "Actions: create (title, optional description, due_at ISO date/time, priority "
+        "low/normal/high), list, update (task_id and any of title/description/due_at/priority/status), "
+        "delete (task_id). Use status='done' only when the user says the task is completed; "
+        "use status='open' to reopen. "
         "Do not create a reminder or schedule work unless the user asks for a time-based reminder."
     )
     parameters: dict[str, Any] = {
@@ -74,11 +75,13 @@ class Tasks(BaseTool):
                 items = self.store.list(None)
                 if not items:
                     return ToolResult(output="No tasks.")
-                return ToolResult(output="\n".join(
-                    f"[{item.status}] {item.title} ({item.priority}) [{item.id}]"
-                    + (f" — {item.description}" if item.description else "")
-                    for item in items
-                ))
+                return ToolResult(
+                    output="\n".join(
+                        f"[{item.status}] {item.title} ({item.priority}) [{item.id}]"
+                        + (f" — {item.description}" if item.description else "")
+                        for item in items
+                    )
+                )
             if action == "update":
                 if not task_id:
                     return ToolResult.fail("`task_id` is required")
