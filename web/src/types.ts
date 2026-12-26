@@ -1489,7 +1489,7 @@ export interface UpcomingData {
     progress: { done: number; total: number };
   }>;
   /** Goal check-ins, soonest first. */
-  check_ins: Array<{ goal_id: string; title: string; at: string; cadence: string }>;
+  check_ins: Array<{ goal_id: string; title: string; at: string; cadence: string; timezone?: string | null }>;
   /** Reminders and routines: active ones soonest first, then recently finished. */
   reminders: Reminder[];
   /** Triggers: work that starts when something happens. */
