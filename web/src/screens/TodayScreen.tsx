@@ -313,7 +313,7 @@ export function TodayScreen() {
           <div className="divide-y divide-border rounded-xl border border-border bg-surface">
             {checkIns.map((item) => <article key={item.goal_id + item.at} className="px-4 py-3">
               <p className="font-medium">{item.title}</p>
-              <p className="mt-1 text-xs text-muted">{displayTime(item.at)} · {item.cadence}</p>
+              <p className="mt-1 text-xs text-muted">{displayTime(item.at, item.timezone ?? "")} · {item.cadence}{item.timezone ? ` · ${item.timezone}` : ""}</p>
             </article>)}
           </div>
         </section>}
