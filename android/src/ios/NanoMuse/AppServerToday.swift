@@ -272,7 +272,9 @@ func todayTaskDueDate(_ value: String) -> Date? {
     formatter.timeZone = .current
     formatter.dateFormat = "yyyy-MM-dd"
     guard let day = formatter.date(from: value) else { return nil }
-    return Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day)
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = .current
+    return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)
 }
 
 /// Serialize a DatePicker selection with its UTC offset so a remote server stores the
