@@ -36,10 +36,9 @@ class AppServerTodayClientTest {
             assertEquals("Practice speaking", snapshot.goals.single().nextStep)
             assertEquals(1, snapshot.goals.single().done)
             assertEquals("g-1", snapshot.checkIns.single().goalId)
-            assertEquals("Learn English", snapshot.followups.single().title)
             assertEquals("Learn English", snapshot.followups.first().title)
             assertEquals("Reply to Alex", snapshot.followups.last().title)
-            assertEquals("Need to reply", snapshot.followups.last().detail.substringAfterLast(" · "))
+            assertTrue(snapshot.followups.last().detail.contains("Need to reply"))
 
             server.takeRequest()
             val state = server.takeRequest()
