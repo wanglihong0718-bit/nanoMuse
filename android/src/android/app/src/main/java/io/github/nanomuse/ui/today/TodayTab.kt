@@ -304,7 +304,5 @@ private fun SectionTitle(title: String, count: Int) {
     }
 }
 
-private fun clock(value: String): String = value
-    .substringAfter('T', value)
-    .take(5)
-    .takeIf { it.length == 5 } ?: value
+private fun clock(value: String): String =
+    if ('T' in value) value.substringAfter('T').take(5) else value
