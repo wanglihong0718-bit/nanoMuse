@@ -15,6 +15,8 @@ struct NanoMuseTodayRoom: View {
     @State private var pendingEditTask: AppServerTodayTask?
     @State private var pendingDeleteTask: AppServerTodayTask?
     @State private var taskEditDraft = ""
+    @State private var taskEditDueAt = ""
+    @State private var taskEditPriority = "normal"
     private let client = AppServerTodayClient()
 
     var body: some View {
@@ -63,6 +65,14 @@ struct NanoMuseTodayRoom: View {
             NavigationStack {
                 Form {
                     TextField(todayTaskLabel("What needs to get done?"), text: $taskEditDraft)
+                    TextField(todayTaskLabel("Due date and time (ISO format, optional)"), text: $taskEditDueAt)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Picker(todayTaskLabel("Priority"), selection: $taskEditPriority) {
+                        Text(todayTaskLabel("Low")).tag("low")
+                        Text(todayTaskLabel("Normal")).tag("normal")
+                        Text(todayTaskLabel("High")).tag("high")
+                    }
                 }
                 .navigationTitle(todayTaskLabel("Edit task"))
                 .toolbar {
@@ -80,7 +90,7 @@ struct NanoMuseTodayRoom: View {
                             pendingEditTask = nil
                             Task {
                                 do {
-                                    try await client.updateTaskTitle(id: item.id, title: title, credentials: credentials)
+                                    try await client.updateTaskDetails(id: item.id, title: title, dueAt: taskEditDueAt.trimmingCharacters(in: .whitespacesAndNewlines), priority: taskEditPriority, credentials: credentials)
                                     await refresh(credentials)
                                 } catch { errorMessage = todayError(error) }
                             }
@@ -246,6 +256,8 @@ struct NanoMuseTodayRoom: View {
                             }
                             Button {
                                 taskEditDraft = item.title
+                                taskEditDueAt = item.dueAt ?? ""
+                                taskEditPriority = item.priority
                                 pendingEditTask = item
                             } label: {
                                 Image(systemName: "pencil")
