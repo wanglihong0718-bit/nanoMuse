@@ -61,6 +61,7 @@ export function TodayScreen() {
   const reminders = (upcoming?.reminders ?? []).filter((item) => item.status === "active");
   const events = calendar?.events ?? [];
   const followups = upcoming?.followups ?? [];
+  const waitingFollowup = upcoming?.waiting_followup;
   const goals = upcoming?.queue ?? [];
   const checkIns = upcoming?.check_ins ?? [];
 
@@ -105,9 +106,15 @@ export function TodayScreen() {
             </div>}
         </section>
 
-        {followups.length > 0 && <section className="mb-5">
+        {(followups.length > 0 || waitingFollowup) && <section className="mb-5">
           <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><Target size={16} />{t("Needs your attention")}</h2>
           <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {waitingFollowup && <article key={waitingFollowup.id} className="px-4 py-3">
+              <p className="font-medium">{waitingFollowup.subject}</p>
+              <p className="mt-1 text-sm text-muted">{waitingFollowup.quote}</p>
+              <p className="mt-1 text-sm text-muted">{waitingFollowup.correction}</p>
+              <p className="mt-1 text-xs text-muted">{[waitingFollowup.sender, waitingFollowup.due, waitingFollowup.time].filter(Boolean).join(" · ")}</p>
+            </article>}
             {followups.map((item) => <article key={item.id} className="px-4 py-3">
               <p className="font-medium">{"title" in item ? item.title : item.titles.join(" · ")}</p>
               {"next_step" in item && item.next_step && <p className="mt-1 text-sm text-muted">{item.next_step}</p>}
