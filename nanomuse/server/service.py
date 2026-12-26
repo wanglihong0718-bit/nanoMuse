@@ -448,7 +448,7 @@ class MuseService:
         self.phone.on_change = self.publish_phone
         self.app = NanoMuseApp(settings, ui=self.ui, llm=llm, session_id="app", phone=self.phone)
         task_tool = self.app.tools.get("tasks")
-        if task_tool is not None:
+        if isinstance(task_tool, Tasks):
             task_tool.on_change = lambda: self.bus.publish({"kind": "tasks"})
         self._shadow_host_id = f"service:{os.getpid()}:{new_id()}"
         self._active_deliveries: set[str] = set()
