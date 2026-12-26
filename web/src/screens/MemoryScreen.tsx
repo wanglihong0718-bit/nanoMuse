@@ -165,6 +165,9 @@ export function MemoryScreen() {
                   {t(c)}
                 </option>
               ))}
+              {editing && !CATEGORIES.includes(editing.category) && (
+                <option value={editing.category}>{editing.category}</option>
+              )}
             </select>
             <div className="flex-1" />
             {editing && (
