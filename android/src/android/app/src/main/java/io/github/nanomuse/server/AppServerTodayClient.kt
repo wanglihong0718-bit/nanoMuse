@@ -205,7 +205,9 @@ class AppServerTodayClient(
                                     title = item.optString("title"),
                                     at = item.optString("at"),
                                     cadence = item.optString("cadence"),
-                                    timezone = item.optString("timezone").takeIf { it.isNotBlank() && it != "null" },
+                                    timezone = item.optString("timezone").takeIf {
+                                        it.isNotBlank() && it != "null"
+                                    },
                                 )
                             }
                         },
