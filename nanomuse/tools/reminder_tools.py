@@ -29,11 +29,14 @@ class Reminders(BaseTool):
         "from the current date/time and timezone supplied in context. Prefer an offset-bearing "
         "ISO timestamp for one-off reminders when the user's timezone is known. The current-time "
         "context names the runtime timezone, which may differ from the user's device timezone. "
-        "Recurring reminders currently follow the server's local timezone; if the user's timezone "
-        "is not known to match it, ask before scheduling a recurring reminder. If the time, date, "
-        "or timezone cannot be determined confidently, ask one concise question instead of "
-        "guessing. 'Tomorrow morning' may use 09:00 only when the user's wording permits that "
-        "reasonable default; preserve an exact time whenever one is stated. "
+        "For recurring schedules, pass timezone as an IANA name such as 'Asia/Shanghai' or "
+        "'America/Los_Angeles'; it is stored with the reminder and DST is handled in that zone. "
+        "Never assume the server timezone is the user's timezone. If the user's timezone is not "
+        "known, ask which timezone to use before creating a recurring reminder. One-off reminders "
+        "should use an explicit UTC offset when known. If the time, date, or timezone cannot be "
+        "determined confidently, ask one concise question instead of guessing. 'Tomorrow morning' "
+        "may use 09:00 only when the user's wording permits that reasonable default; preserve an "
+        "exact time whenever one is stated. "
         "Scheduled reminders and routines are fired by the server scheduler, whether or not "
         "the app is open, and appear in Upcoming."
     )
@@ -56,6 +59,10 @@ class Reminders(BaseTool):
                     "Routine: 'daily 08:00', 'weekdays 07:30', 'weekly mon 09:00', "
                     "'monthly 1 09:00' (local time)."
                 ),
+            },
+            "timezone": {
+                "type": "string",
+                "description": "IANA timezone for the schedule, e.g. Asia/Shanghai or America/Los_Angeles.",
             },
             "reminder_id": {"type": "string"},
         },
@@ -88,6 +95,7 @@ class Reminders(BaseTool):
         kind: str | None = None,
         at: str | None = None,
         repeat: str | None = None,
+        timezone: str | None = None,
         reminder_id: str | None = None,
         **_: Any,
     ) -> ToolResult:
@@ -103,6 +111,7 @@ class Reminders(BaseTool):
                     repeat=repeat or "",
                     kind=kind or "remind",
                     thread=self.thread_of(),
+                    timezone=timezone or "",
                 )
                 self._changed()
                 verb = "Routine set" if item.repeating else "Reminder set"
