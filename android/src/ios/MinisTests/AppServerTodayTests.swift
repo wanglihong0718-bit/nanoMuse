@@ -20,6 +20,14 @@ final class AppServerTodayTests: XCTestCase {
               "calendar": "Personal"
             }
           ],
+          "tasks": [
+            {
+              "id": "task-1", "title": "Buy groceries", "description": "",
+              "status": "open", "priority": "normal", "due_at": null,
+              "source": "user", "created_at": "2026-12-25T10:00:00Z",
+              "updated_at": "2026-12-25T10:00:00Z", "completed_at": null
+            }
+          ],
           "reminders": [
             {
               "id": "r-1",
@@ -74,6 +82,8 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertTrue(snapshot.calendarConfigured)
         XCTAssertEqual(snapshot.events.first?.summary, "Dentist")
         XCTAssertEqual(snapshot.reminders.first?.text, "Call mum")
+        XCTAssertEqual(snapshot.tasks.first?.title, "Buy groceries")
+        XCTAssertEqual(snapshot.tasks.first?.status, "open")
         XCTAssertEqual(snapshot.goals.first?.nextStep, "Practice speaking")
         XCTAssertEqual(snapshot.goals.first?.progress.done, 1)
         XCTAssertEqual(snapshot.checkIns.first?.cadence, "daily 18:00")
