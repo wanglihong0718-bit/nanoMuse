@@ -160,6 +160,13 @@ def test_goal_api_accepts_and_updates_check_in_timezone(settings: Settings) -> N
     app = create_app(settings, service)
     with TestClient(app) as client:
         client.headers["Authorization"] = "Bearer goal-timezone-token"
+        legacy_goal = client.post("/api/goals", json={"title": "Legacy goal"}).json()
+        missing_patch_timezone = client.patch(
+            f"/api/goals/{legacy_goal['id']}",
+            json={"check_in": "daily 08:00"},
+        )
+        assert missing_patch_timezone.status_code == 400
+
         missing_timezone = client.post(
             "/api/goals",
             json={"title": "No timezone", "check_in": "daily 08:00"},
