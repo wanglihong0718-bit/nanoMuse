@@ -43,6 +43,32 @@ describe("chat send timezone", () => {
     expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
   });
 
+  it("adds the browser timezone when creating a goal with a check-in cadence", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.createGoal({ title: "Daily reading", check_in: "daily 08:00" });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
+  it("adds the browser timezone when changing a goal check-in cadence", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.patchGoal("goal-1", { check_in: "weekdays 09:00" });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
   it("includes the browser IANA timezone in the REST request", async () => {
     stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
     const fetchMock = vi.fn().mockResolvedValue(
