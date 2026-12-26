@@ -28,6 +28,7 @@ data class TodayReminder(
     val status: String,
     val nextAt: String?,
     val repeat: String,
+    val timezone: String?,
     val fired: Int,
 )
 
@@ -170,6 +171,7 @@ class AppServerTodayClient(
                                     status = item.optString("status"),
                                     nextAt = item.optString("next_at").takeIf { it.isNotBlank() && it != "null" },
                                     repeat = item.optString("repeat"),
+                                    timezone = item.optString("timezone").takeIf { it.isNotBlank() && it != "null" },
                                     fired = item.optInt("fired"),
                                 )
                             }
@@ -354,6 +356,7 @@ class AppServerTodayClient(
         status = item.optString("status"),
         nextAt = item.optString("next_at").takeIf { it.isNotBlank() && it != "null" },
         repeat = item.optString("repeat"),
+        timezone = item.optString("timezone").takeIf { it.isNotBlank() && it != "null" },
         fired = item.optInt("fired"),
     )
 
