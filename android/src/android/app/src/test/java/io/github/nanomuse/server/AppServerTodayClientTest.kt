@@ -15,7 +15,7 @@ class AppServerTodayClientTest {
             server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(
                 MockResponse().setBody(
-                    """{"configured":true,"today":"2026-12-26","events":[{"uid":"evt-1","summary":"Dentist","start":"2026-12-26T10:00:00+08:00","end":"2026-12-26T11:00:00+08:00","all_day":false,"location":"Chaoyang","calendar":"Personal"}]}""",
+                    """{"configured":true,"today":"2026-12-26","events":[{"uid":"evt-1","summary":"Dentist","start":"2026-12-26T10:00:00+08:00","end":"2026-12-26T11:00:00+08:00","all_day":false,"location":"Chaoyang","calendar":"Personal"}],"feeds":[{"name":"Work","error":"expired"}]}""",
                 ),
             )
             server.enqueue(
@@ -30,6 +30,7 @@ class AppServerTodayClientTest {
             val snapshot = (result as AppServerTodayResult.Success).value
             assertEquals("2026-12-26", snapshot.date)
             assertTrue(snapshot.calendarConfigured)
+            assertEquals("Work: expired", snapshot.calendarErrors.single())
             assertEquals("Dentist", snapshot.events.single().title)
             assertEquals("r-1", snapshot.reminders.single().id)
             assertEquals("Call mum", snapshot.reminders.single().text)
