@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -8,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from nanomuse.goals import GoalStore
+from nanomuse.tools.goal_tools import Goals
 
 
 def test_goal_check_in_persists_and_uses_iana_timezone(tmp_path: Path) -> None:
@@ -88,4 +90,22 @@ def test_existing_goals_database_migrates_timezone_column(tmp_path: Path) -> Non
     store = GoalStore(path)
     columns = {row["name"] for row in store._conn.execute("PRAGMA table_info(goals)")}
     assert "timezone" in columns
+    store.close()
+
+
+def test_goal_tool_inherits_the_active_conversation_timezone(tmp_path: Path) -> None:
+    store = GoalStore(tmp_path / "goals.db")
+    tool = Goals(store=store)
+    tool.timezone_of = lambda: "Asia/Shanghai"
+    result = asyncio.run(
+        tool.execute(
+            action="create",
+            title="Read every day",
+            check_in="daily 08:00",
+        )
+    )
+    assert result.ok
+    goal = store.list("active")[0]
+    assert goal.timezone == "Asia/Shanghai"
+    assert "@ Asia/Shanghai" in result.output
     store.close()
