@@ -30,6 +30,7 @@ All endpoints use the existing authenticated API and bearer token:
 
 - `GET /api/memory` → canonical item array.
 - `POST /api/memory` with `{ "content": string, "category": string }` → created canonical item. Empty content is rejected by the store.
+- `PATCH /api/memory/{id}` with either or both of `content` and `category` → updated canonical item. Empty patches are rejected; edits preserve the item ID and creation time, update `updated_at`, and create an undoable `rewrite` history entry.
 - `DELETE /api/memory/{id}` → `{ "ok": true }`; missing IDs return 404. Forget is logged and can be undone.
 - `GET /api/memory/changes?limit=30` → newest-first change records; limit is 1–200.
 - `POST /api/memory/changes/{id}/restore` → restored change record; missing IDs return 404.
@@ -48,10 +49,11 @@ All endpoints use the existing authenticated API and bearer token:
 ## Current platform gap
 
 - Web already consumes the structured endpoints and the `MemoryItem` / `MemoryChange` types.
-- Android now consumes the structured list, change-history, forget, and restore endpoints when a Python app-server pairing is configured. Without a pairing, it continues to expose the separately labelled local Markdown file manager.
-- iOS now has a separate Keychain-backed Python app-server pairing and consumes the structured list, change-history, forget, and restore endpoints when paired. Without a pairing, the Memory screen offers the existing local Markdown file manager as a separate destination.
+- Web consumes list, add, edit, forget, tidy-up, change-history, and restore endpoints.
+- Android consumes list, add, edit, forget, preview/apply tidy-up, change-history, and restore endpoints when a Python app-server pairing is configured. Without a pairing, it continues to expose the separately labelled local Markdown file manager.
+- iOS consumes the same structured operations when paired, using a separate Keychain-backed app-server pairing. Without a pairing, the Memory screen offers the existing local Markdown file manager as a separate destination.
 
-This contract documents the existing server behavior. Android and iOS structured-memory slices are implemented in source but have not been build- or device-validated. Add/edit and tidy-up controls are not yet exposed on either native client. Cross-platform parity is not complete.
+The native create/edit/tidy controls and server PATCH endpoint are implemented in source but have not been build- or device-validated. Cross-platform runtime parity is not yet verified.
 
 
 ## Connectivity and authentication boundary
