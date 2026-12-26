@@ -1639,8 +1639,9 @@
     <string name="nm_today_edit_task">编辑</string>
     <string name="nm_today_edit_task_title">编辑待办</string>
     <string name="nm_today_task_title">待办内容</string>
-    <string name="nm_today_task_due_at">截止日期和时间（ISO 格式，可留空）</string>
+    <string name="nm_today_task_due_at">截止日期和时间</string>
     <string name="nm_today_task_due_short">截止</string>
+    <string name="nm_today_task_due_clear">清除</string>
     <string name="nm_today_task_priority">优先级</string>
     <string name="nm_today_priority_low">低</string>
     <string name="nm_today_priority_normal">普通</string>
