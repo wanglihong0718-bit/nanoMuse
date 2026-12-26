@@ -48,8 +48,13 @@ def test_tasks_tool_manages_standalone_checklist_items(tmp_path: Path) -> None:
 
 
 def test_tasks_tool_assesses_mutations_and_keeps_list_safe(tmp_path: Path) -> None:
-    tool = Tasks(store=TaskStore(tmp_path / "tasks.db"))
+    store = TaskStore(tmp_path / "tasks.db")
+    tool = Tasks(store=store)
     assert tool.assess({"action": "list"}).risk == RiskLevel.SAFE
     assert tool.assess({"action": "create", "title": "Buy milk"}).risk == RiskLevel.MODERATE
-    assert tool.assess({"action": "update", "task_id": "t_1", "status": "done"}).risk == RiskLevel.MODERATE
+    assert (
+        tool.assess({"action": "update", "task_id": "t_1", "status": "done"}).risk
+        == RiskLevel.MODERATE
+    )
     assert tool.assess({"action": "delete", "task_id": "t_1"}).risk == RiskLevel.MODERATE
+    store.close()
