@@ -49,15 +49,15 @@ All endpoints use the existing authenticated API and bearer token:
 
 - Web already consumes the structured endpoints and the `MemoryItem` / `MemoryChange` types.
 - Android now consumes the structured list, change-history, forget, and restore endpoints when a Python app-server pairing is configured. Without a pairing, it continues to expose the separately labelled local Markdown file manager.
-- iOS's current Memory screen still edits Markdown files; it does not yet consume this contract.
+- iOS now has a separate Keychain-backed Python app-server pairing and consumes the structured list, change-history, forget, and restore endpoints when paired. Without a pairing, the Memory screen offers the existing local Markdown file manager as a separate destination.
 
-This contract documents the existing server behavior. Android's first structured-memory slice is implemented but not build- or device-validated; add/edit and tidy-up controls are not yet exposed. Cross-platform parity is not complete.
+This contract documents the existing server behavior. Android and iOS structured-memory slices are implemented in source but have not been build- or device-validated. Add/edit and tidy-up controls are not yet exposed on either native client. Cross-platform parity is not complete.
 
 
 ## Connectivity and authentication boundary
 
 The structured endpoints above belong to the Python app server started by `nanomuse serve` (default `http://127.0.0.1:8787`). For another device on the same network, the server must be deliberately exposed on the LAN (for example, `nanomuse serve --host 0.0.0.0`) and the client must send `Authorization: Bearer <server token>`. The server's token is distinct from the nanoMuse Cloud relay's `nm_…` provider key. The default app server is plain HTTP; do not send its bearer token over an untrusted/public network. Remote use needs a trusted VPN or a properly configured HTTPS reverse proxy.
 
-The native Android and iOS `NanoMuseCloud` clients currently authenticate to the Cloud relay's `/v1/…` endpoints. That relay is not the Python app server and does not expose these `/api/memory` routes. Reusing the Cloud relay base URL or its provider key for structured-memory requests would therefore be incorrect.
+The native Android and iOS `NanoMuseCloud` clients authenticate to the Cloud relay's `/v1/…` endpoints. That relay is not the Python app server and does not expose these `/api/memory` routes. Reusing the Cloud relay base URL or its provider key for structured-memory requests would therefore be incorrect.
 
-**Mobile integration prerequisite:** add an explicit, secure pairing/configuration path for the Python app server URL and its server token, including account/server switching and network failure handling. Only after that connection exists should the native Memory tabs call this REST contract. Do not silently send personal memory to the LLM relay or assume the two tokens are interchangeable.
+Both native clients now have an explicit pairing path for the Python app server URL and its separate bearer token. Android stores the token with Android Keystore-backed encryption; iOS stores the pairing in a device-only Keychain item. Both verify the unauthenticated health endpoint and authenticated state endpoint before saving. Both reject plain HTTP for non-private hosts and avoid following redirects with credentials. Do not silently send personal memory to the LLM relay or assume the two tokens are interchangeable.
