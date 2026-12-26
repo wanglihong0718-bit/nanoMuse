@@ -8,7 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { api, AuthError, connectWs, getToken } from "./api";
+import { api, AuthError, clientTimezone, connectWs, getToken } from "./api";
 import { getLocale, t } from "./i18n";
 import { liveWorking } from "./presence";
 import { registerWorker, setAppBadge } from "./push";
@@ -626,14 +626,6 @@ interface StoreValue {
   skipSignIn: () => void;
   /** A short message at the bottom of the page. */
   toast: (text: string) => void;
-}
-
-function clientTimezone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  } catch {
-    return "";
-  }
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
