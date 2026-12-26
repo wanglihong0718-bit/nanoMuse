@@ -337,7 +337,7 @@ export const api = {
   deleteFeedPost: (id: string) => request<{ ok: boolean }>(`/api/feed/posts/${id}`, { method: "DELETE" }),
   upcoming: () => request<UpcomingData>("/api/upcoming"),
   reminders: (all = false) => request<Reminder[]>(`/api/reminders${all ? "?all=1" : ""}`),
-  createReminder: (body: { text: string; kind?: ReminderKind; at?: string; repeat?: string; thread?: string }) =>
+  createReminder: (body: { text: string; kind?: ReminderKind; at?: string; repeat?: string; thread?: string; timezone?: string }) =>
     request<Reminder>("/api/reminders", { method: "POST", body: JSON.stringify(body) }),
   fireReminder: (id: string) => request<Reminder>(`/api/reminders/${id}/fire`, { method: "POST" }),
   cancelReminder: (id: string) => request<Reminder>(`/api/reminders/${id}`, { method: "DELETE" }),
