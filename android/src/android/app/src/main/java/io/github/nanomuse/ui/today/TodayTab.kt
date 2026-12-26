@@ -16,6 +16,8 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -111,6 +113,7 @@ private fun ConnectedTodayTab(
     var error by remember { mutableStateOf<String?>(null) }
     var pendingCancel by remember { mutableStateOf<TodayReminder?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var taskDraft by remember { mutableStateOf("") }
 
     suspend fun refresh() {
         loading = true
@@ -159,6 +162,56 @@ private fun ConnectedTodayTab(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomInset + 104.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item {
+                    SectionTitle(stringResource(R.string.nm_today_tasks), data.tasks.count { it.status == "open" })
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = taskDraft,
+                            onValueChange = { taskDraft = it },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.nm_today_task_hint)) },
+                        )
+                        TextButton(
+                            enabled = taskDraft.isNotBlank(),
+                            onClick = {
+                                val title = taskDraft.trim()
+                                scope.launch {
+                                    when (client.createTask(credentials.baseUrl, credentials.token, title)) {
+                                        is AppServerTodayResult.Success -> { taskDraft = ""; refresh() }
+                                        is AppServerTodayResult.Failure -> error = context.getString(R.string.nm_today_action_error)
+                                    }
+                                }
+                            },
+                        ) { Text(stringResource(R.string.nm_today_task_add)) }
+                    }
+                }
+                if (data.tasks.isEmpty()) {
+                    item { Text(stringResource(R.string.nm_today_no_tasks), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+                } else {
+                    items(data.tasks, key = { "task:${it.id}" }) { task ->
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = task.status == "done",
+                                    onCheckedChange = { checked ->
+                                        scope.launch {
+                                            when (client.setTaskStatus(credentials.baseUrl, credentials.token, task.id, if (checked) "done" else "open")) {
+                                                is AppServerTodayResult.Success -> refresh()
+                                                is AppServerTodayResult.Failure -> error = context.getString(R.string.nm_today_action_error)
+                                            }
+                                        }
+                                    },
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(task.title, fontWeight = FontWeight.Medium)
+                                    if (task.description.isNotBlank()) Text(task.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     SectionTitle(stringResource(R.string.nm_today_agenda), data.events.size)
                 }
