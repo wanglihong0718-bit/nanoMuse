@@ -187,6 +187,27 @@ struct AppServerMemoryChange: Decodable, Identifiable, Hashable {
     }
 }
 
+struct AppServerMemoryPlannedChange: Decodable {
+    let op: String
+    let before: [String]
+    let content: String?
+    let reason: String?
+}
+
+struct AppServerMemoryTidyReport: Decodable {
+    let considered: Int
+    let changed: Int
+    let merged: [AppServerMemoryChange]
+    let dropped: [AppServerMemoryChange]
+    let planned: [AppServerMemoryPlannedChange]
+    let lines: [String]
+}
+
+private struct AppServerMemoryMutation: Encodable {
+    let content: String
+    let category: String
+}
+
 enum AppServerMemoryClientError: Error {
     case invalidResponse
     case unauthorized
@@ -196,6 +217,7 @@ enum AppServerMemoryClientError: Error {
 
 struct AppServerMemoryClient {
     private func request(_ path: String, method: String = "GET",
+                         body: Data? = nil,
                          credentials: AppServerCredentials) async throws -> Data {
         // Recheck the pairing before each operation. The token is never placed in a URL or log.
         _ = try await AppServerConnectionClient.check(baseURL: credentials.baseURL, token: credentials.token)
@@ -208,8 +230,8 @@ struct AppServerMemoryClient {
         request.httpMethod = method
         request.timeoutInterval = 12
         request.setValue("Bearer \(credentials.token)", forHTTPHeaderField: "Authorization")
-        if method == "POST" {
-            request.httpBody = Data()
+        if method == "POST" || method == "PATCH" {
+            request.httpBody = body ?? Data()
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         do {
@@ -235,6 +257,34 @@ struct AppServerMemoryClient {
         let safeLimit = min(max(limit, 1), 200)
         let data = try await request("/api/memory/changes?limit=\(safeLimit)", credentials: credentials)
         do { return try JSONDecoder().decode([AppServerMemoryChange].self, from: data) }
+        catch { throw AppServerMemoryClientError.invalidResponse }
+    }
+
+    func add(content: String, category: String, credentials: AppServerCredentials) async throws -> AppServerMemoryItem {
+        let body = try JSONEncoder().encode(AppServerMemoryMutation(content: content, category: category))
+        let data = try await request("/api/memory", method: "POST", body: body, credentials: credentials)
+        do { return try JSONDecoder().decode(AppServerMemoryItem.self, from: data) }
+        catch { throw AppServerMemoryClientError.invalidResponse }
+    }
+
+    func update(id: String, content: String, category: String, credentials: AppServerCredentials) async throws -> AppServerMemoryItem {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
+        let body = try JSONEncoder().encode(AppServerMemoryMutation(content: content, category: category))
+        let data = try await request("/api/memory/\(encoded)", method: "PATCH", body: body, credentials: credentials)
+        do { return try JSONDecoder().decode(AppServerMemoryItem.self, from: data) }
+        catch { throw AppServerMemoryClientError.invalidResponse }
+    }
+
+    func previewTidy(credentials: AppServerCredentials) async throws -> AppServerMemoryTidyReport {
+        let data = try await request("/api/memory/tidy?dry_run=1", method: "POST", credentials: credentials)
+        do { return try JSONDecoder().decode(AppServerMemoryTidyReport.self, from: data) }
+        catch { throw AppServerMemoryClientError.invalidResponse }
+    }
+
+    func tidy(credentials: AppServerCredentials) async throws -> AppServerMemoryTidyReport {
+        let data = try await request("/api/memory/tidy", method: "POST", credentials: credentials)
+        do { return try JSONDecoder().decode(AppServerMemoryTidyReport.self, from: data) }
         catch { throw AppServerMemoryClientError.invalidResponse }
     }
 
