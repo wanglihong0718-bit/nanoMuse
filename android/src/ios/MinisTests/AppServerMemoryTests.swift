@@ -72,7 +72,7 @@ final class AppServerMemoryTests: XCTestCase {
         let json = """
         {
           "considered": 5,
-          "changed": 2,
+          "changed": 0,
           "merged": [
             {
               "id": "change-merge",
@@ -100,7 +100,9 @@ final class AppServerMemoryTests: XCTestCase {
 
         let report = try JSONDecoder().decode(AppServerMemoryTidyReport.self, from: json)
         XCTAssertEqual(report.considered, 5)
-        XCTAssertEqual(report.changed, 2)
+        XCTAssertEqual(report.changed, 0)
+        XCTAssertEqual(report.plannedMergeCount, 1)
+        XCTAssertEqual(report.plannedDropCount, 0)
         XCTAssertEqual(report.merged.count, 1)
         XCTAssertEqual(report.dropped.count, 0)
         XCTAssertEqual(report.planned.first?.op, "merge")
