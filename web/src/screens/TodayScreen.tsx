@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useState } from "react";
+import { CalendarDays, Clock3, Loader2, RefreshCw, Target } from "lucide-react";
+import { api } from "../api";
+import type { CalendarData, UpcomingData } from "../types";
+import { useT } from "../i18n";
+
+function displayTime(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
+}
+
+export function TodayScreen() {
+  const t = useT();
+  const [calendar, setCalendar] = useState<CalendarData | null>(null);
+  const [upcoming, setUpcoming] = useState<UpcomingData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const results = await Promise.allSettled([api.calendar(), api.upcoming()]);
+    if (results[0].status === "fulfilled") setCalendar(results[0].value);
+    if (results[1].status === "fulfilled") setUpcoming(results[1].value);
+    if (results.some((result) => result.status === "rejected")) {
+      setError(results.every((result) => result.status === "rejected") ? t("Could not load Today.") : t("Some Today information could not be loaded."));
+    }
+    setLoading(false);
+  }, [t]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const runReminder = async (id: string) => {
+    setBusyId(id);
+    setNotice(null);
+    try {
+      await api.fireReminder(id);
+      setNotice(t("Sent to your agent."));
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("The action failed."));
+    } finally { setBusyId(null); }
+  };
+
+  const cancelReminder = async (id: string, text: string) => {
+    if (!window.confirm(t("Cancel this reminder?") + "\n\n" + text)) return;
+    setBusyId(id);
+    setNotice(null);
+    try {
+      await api.cancelReminder(id);
+      setNotice(t("Cancelled."));
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("The action failed."));
+    } finally { setBusyId(null); }
+  };
+
+  const reminders = (upcoming?.reminders ?? []).filter((item) => item.status === "active");
+  const events = calendar?.events ?? [];
+  const followups = upcoming?.followups ?? [];
+  const goals = upcoming?.queue ?? [];
+  const checkIns = upcoming?.check_ins ?? [];
+
+  return (
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[760px] flex-col">
+      <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-4">
+        <div>
+          <h1 className="text-lg font-semibold">{t("Today")}</h1>
+          <p className="text-xs text-muted">{calendar?.today ?? new Date().toLocaleDateString()}</p>
+        </div>
+        <button type="button" onClick={() => void refresh()} disabled={loading} aria-label={t("Refresh Today")} className="rounded-full p-2 text-muted hover:bg-surface-2 disabled:opacity-50">
+          {loading ? <Loader2 className="animate-spin" size={18} /> : <RefreshCw size={18} />}
+        </button>
+      </header>
+      {error && <p role="alert" className="mx-5 mb-3 rounded-xl bg-surface-2 px-3 py-2 text-sm text-danger">{error}</p>}
+      {notice && <p role="status" className="mx-5 mb-3 text-sm text-muted">{notice}</p>}
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24">
+        <section className="mb-5">
+          <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><CalendarDays size={16} />{t("Calendar")}</h2>
+          {!calendar?.configured ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("No calendar is connected to this server.")}</p> :
+            events.length === 0 ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("Nothing on your calendar today.")}</p> :
+            <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+              {events.map((event) => <article key={event.uid + event.start} className="px-4 py-3">
+                <p className="font-medium">{event.summary}</p>
+                <p className="mt-1 text-xs text-muted">{event.all_day ? t("All day") : displayTime(event.start) + " – " + displayTime(event.end)}{event.location ? " · " + event.location : ""}</p>
+              </article>)}
+            </div>}
+        </section>
+
+        <section className="mb-5">
+          <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><Clock3 size={16} />{t("Reminders and routines")}</h2>
+          {reminders.length === 0 ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("No active reminders or routines.")}</p> :
+            <div className="space-y-2">
+              {reminders.map((item) => <article key={item.id} className="rounded-xl border border-border bg-surface p-4">
+                <p className="font-medium">{item.text}</p>
+                <p className="mt-1 text-xs text-muted">{[displayTime(item.next_at), item.repeat, item.kind === "task" ? t("Agent routine") : t("Reminder")].filter(Boolean).join(" · ")}</p>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" disabled={busyId === item.id} onClick={() => void runReminder(item.id)} className="rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-ink-fg disabled:opacity-50">{t("Run now")}</button>
+                  <button type="button" disabled={busyId === item.id} onClick={() => void cancelReminder(item.id, item.text)} className="rounded-full px-3 py-1.5 text-xs text-muted hover:bg-surface-2 disabled:opacity-50">{t("Cancel")}</button>
+                </div>
+              </article>)}
+            </div>}
+        </section>
+
+        {followups.length > 0 && <section className="mb-5">
+          <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><Target size={16} />{t("Needs your attention")}</h2>
+          <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {followups.map((item) => <article key={item.id} className="px-4 py-3">
+              <p className="font-medium">{item.title || item.kind}</p>
+              {"next_step" in item && item.next_step && <p className="mt-1 text-sm text-muted">{item.next_step}</p>}
+              {"detail" in item && item.detail && <p className="mt-1 text-sm text-muted">{item.detail}</p>}
+              {"titles" in item && <p className="mt-1 text-sm text-muted">{item.titles.join(" · ")}</p>}
+              <p className="mt-1 text-xs text-muted">{item.kind}</p>
+            </article>)}
+          </div>
+        </section>}
+
+        <section className="mb-5">
+          <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><Target size={16} />{t("Next goal steps")}</h2>
+          {goals.length === 0 ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("No active goal steps waiting.")}</p> :
+            <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+              {goals.map((goal) => <article key={goal.goal_id} className="px-4 py-3">
+                <p className="font-medium">{goal.title}</p>
+                {goal.next_step && <p className="mt-1 text-sm text-muted">{goal.next_step}</p>}
+                <p className={["mt-1 text-xs", goal.overdue ? "text-danger" : "text-muted"].join(" ")}>{[goal.due, goal.progress.done + "/" + goal.progress.total].filter(Boolean).join(" · ")}</p>
+              </article>)}
+            </div>}
+        </section>
+
+        {checkIns.length > 0 && <section className="mb-5">
+          <h2 className="mb-2 px-1 text-sm font-semibold">{t("Goal check-ins")}</h2>
+          <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {checkIns.map((item) => <article key={item.goal_id + item.at} className="px-4 py-3">
+              <p className="font-medium">{item.title}</p>
+              <p className="mt-1 text-xs text-muted">{displayTime(item.at)} · {item.cadence}</p>
+            </article>)}
+          </div>
+        </section>}
+        {loading && !upcoming && <div className="flex justify-center py-8 text-muted"><Loader2 className="animate-spin" size={18} /></div>}
+      </div>
+    </div>
+  );
+}
