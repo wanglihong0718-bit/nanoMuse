@@ -2042,6 +2042,26 @@ const zhCN: Record<string, string> = {
   "a key has no spaces in it": "密钥里不会有空格",
   "Marked done, but {goal} does not match its confirmed contract.": "已标记为完成，但「{goal}」与已确认的合约不符。",
   "Marked done, but {goal} could not be verified against its confirmed contract.": "已标记为完成，但未能核验「{goal}」是否符合已确认的合约。",
+  "Refresh Today": "刷新今天",
+  "Calendar": "日历安排",
+  "No calendar is connected to this server.": "服务端尚未连接日历。",
+  "Nothing on your calendar today.": "今天没有日历安排。",
+  "All day": "全天",
+  "Reminders and routines": "提醒与例行任务",
+  "No active reminders or routines.": "暂无有效的提醒或例行任务。",
+  "Agent routine": "智能体例行任务",
+  "Reminder": "提醒",
+  "Run now": "立即执行",
+  "Needs your attention": "待你关注",
+  "Next goal steps": "目标下一步",
+  "No active goal steps waiting.": "目前没有待推进的目标步骤。",
+  "Goal check-ins": "目标回顾提醒",
+  "Sent to your agent.": "已交给智能体处理。",
+  "Cancelled.": "已取消。",
+  "Cancel this reminder?": "确认取消这条提醒？",
+  "Could not load Today.": "无法加载今天的安排。",
+  "Some Today information could not be loaded.": "部分今天的安排暂时无法加载。",
+  "The action failed.": "操作失败，请重试。"
 };
 
 export default zhCN;
