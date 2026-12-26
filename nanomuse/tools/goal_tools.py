@@ -133,6 +133,11 @@ class Goals(BaseTool):
             if action == "create":
                 if not title:
                     return ToolResult.fail("`title` is required")
+                schedule_timezone = timezone or self.timezone_of() or ""
+                if check_in and not schedule_timezone:
+                    return ToolResult.fail(
+                        "the user's timezone is unknown; ask which timezone to use before scheduling a goal check-in"
+                    )
                 goal = self.store.create(
                     title,
                     description or "",
@@ -140,7 +145,7 @@ class Goals(BaseTool):
                     category=category or "",
                     due=due or "",
                     check_in=check_in or "",
-                    timezone=timezone or self.timezone_of() or "",
+                    timezone=schedule_timezone,
                 )
                 return ToolResult(output=f"Created goal.\n{goal.render()}")
             if action == "list":
@@ -154,6 +159,19 @@ class Goals(BaseTool):
             if action == "get":
                 return show(self.store.get(goal_id))
             if action == "update":
+                if check_in:
+                    existing = self.store.get(goal_id)
+                    schedule_timezone = (
+                        timezone
+                        if timezone is not None
+                        else (self.timezone_of() or (existing.timezone if existing else ""))
+                    )
+                    if not schedule_timezone:
+                        return ToolResult.fail(
+                            "the user's timezone is unknown; ask which timezone to use before scheduling a goal check-in"
+                        )
+                else:
+                    schedule_timezone = timezone
                 return show(
                     self.store.update(
                         goal_id,
@@ -163,9 +181,7 @@ class Goals(BaseTool):
                         due=due,
                         check_in=check_in,
                         timezone=(
-                            timezone
-                            if timezone is not None
-                            else (self.timezone_of() if check_in is not None else None)
+                            schedule_timezone
                         ),
                     )
                 )
