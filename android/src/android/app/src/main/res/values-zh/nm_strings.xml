@@ -1629,4 +1629,5 @@
     <string name="nm_today_cancel_confirm">这条提醒或例行任务将被取消：\n\n%1$s</string>
     <string name="nm_today_keep">保留</string>
     <string name="nm_today_cancel_success">已取消。</string>
+    <string name="nm_today_followups">待你关注</string>
 </resources>
