@@ -11,9 +11,14 @@ function displayTime(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
 }
 
+function taskDateTime(value: string): Date {
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return new Date(value + "T09:00:00");
+  return new Date(value);
+}
+
 function taskDateTimeInput(value: string | null): string {
   if (!value) return "";
-  const date = new Date(value);
+  const date = taskDateTime(value);
   if (Number.isNaN(date.getTime())) return "";
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 16);
@@ -21,7 +26,7 @@ function taskDateTimeInput(value: string | null): string {
 
 function taskDateTimeLabel(value: string | null): string {
   if (!value) return "";
-  const date = new Date(value);
+  const date = taskDateTime(value);
   return Number.isNaN(date.getTime())
     ? value
     : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
