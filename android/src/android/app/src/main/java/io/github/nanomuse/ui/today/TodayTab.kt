@@ -366,7 +366,7 @@ private fun ConnectedTodayTab(
                     OutlinedTextField(value = taskEditDraft, onValueChange = { taskEditDraft = it }, singleLine = true, label = { Text(stringResource(R.string.nm_today_task_title)) })
                     OutlinedTextField(value = taskEditDueAt, onValueChange = { taskEditDueAt = it }, singleLine = true, label = { Text(stringResource(R.string.nm_today_task_due_at)) }, placeholder = { Text("2027-01-10T09:30:00+08:00") })
                     androidx.compose.foundation.layout.Box {
-                        TextButton(onClick = { taskPriorityMenuExpanded = true }) { Text(stringResource(R.string.nm_today_task_priority) + ": " + taskEditPriority) }
+                        TextButton(onClick = { taskPriorityMenuExpanded = true }) { Text(stringResource(R.string.nm_today_task_priority) + ": " + stringResource(when (taskEditPriority) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })) }
                         DropdownMenu(expanded = taskPriorityMenuExpanded, onDismissRequest = { taskPriorityMenuExpanded = false }) {
                             listOf("low", "normal", "high").forEach { value ->
                                 DropdownMenuItem(text = { Text(stringResource(when (value) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })) }, onClick = { taskEditPriority = value; taskPriorityMenuExpanded = false })
