@@ -22,7 +22,7 @@ export function TodayScreen() {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const results = await Promise.allSettled([api.calendar(), api.upcoming()]);
+    const results = await Promise.allSettled([api.calendar(1), api.upcoming()]);
     if (results[0].status === "fulfilled") setCalendar(results[0].value);
     if (results[1].status === "fulfilled") setUpcoming(results[1].value);
     if (results.some((result) => result.status === "rejected")) {
@@ -109,7 +109,7 @@ export function TodayScreen() {
           <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><Target size={16} />{t("Needs your attention")}</h2>
           <div className="divide-y divide-border rounded-xl border border-border bg-surface">
             {followups.map((item) => <article key={item.id} className="px-4 py-3">
-              <p className="font-medium">{item.title || item.kind}</p>
+              <p className="font-medium">{"title" in item ? item.title : item.titles.join(" · ")}</p>
               {"next_step" in item && item.next_step && <p className="mt-1 text-sm text-muted">{item.next_step}</p>}
               {"detail" in item && item.detail && <p className="mt-1 text-sm text-muted">{item.detail}</p>}
               {"titles" in item && <p className="mt-1 text-sm text-muted">{item.titles.join(" · ")}</p>}
