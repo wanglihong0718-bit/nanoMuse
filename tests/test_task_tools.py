@@ -4,6 +4,7 @@ import asyncio
 from pathlib import Path
 
 from nanomuse.schema import RiskLevel
+from nanomuse import prompts
 from nanomuse.reminders import ReminderStore
 from nanomuse.tasks import TaskStore
 from nanomuse.tools.reminder_tools import Reminders
@@ -73,6 +74,8 @@ def test_task_and_reminder_tools_describe_distinct_intents(tmp_path: Path) -> No
     assert "deadline" in tasks.description
     assert "周五前提交报告" in tasks.description
     assert "周五上午提醒我提交报告" in reminders.description
+    assert "周五前提交报告" in prompts.SYSTEM_PROMPT
+    assert "周五上午提醒我提交报告" in prompts.SYSTEM_PROMPT
 
     tasks.store.close()
     reminders.store.close()
