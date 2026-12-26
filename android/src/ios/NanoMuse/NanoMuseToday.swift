@@ -112,6 +112,9 @@ struct NanoMuseTodayRoom: View {
             }
 
             Section(AppLocalized("Calendar")) {
+                ForEach(snapshot?.calendarErrors ?? [], id: \.self) { message in
+                    Text(message).font(.footnote).foregroundStyle(.red)
+                }
                 if snapshot?.calendarConfigured == false {
                     Text(AppLocalized("No calendar is connected to this server."))
                         .font(.footnote).foregroundStyle(.secondary)
