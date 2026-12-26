@@ -137,10 +137,10 @@ struct AppServerTodayClient {
             let upcoming = try? JSONSerialization.jsonObject(with: upcomingData) as? [String: Any]
         else { throw AppServerTodayClientError.invalidResponse }
         let rawFollowups = upcoming["followups"] as? [[String: Any]] ?? []
-        let followups = rawFollowups.map { item -> [String: Any] in
+        let followups = rawFollowups.enumerated().map { index, item -> [String: Any] in
             let titles = item["titles"] as? [String] ?? []
             return [
-                "id": item["id"] as? String ?? UUID().uuidString,
+                "id": item["id"] as? String ?? "followup-\(index)",
                 "kind": item["kind"] as? String ?? "followup",
                 "title": item["title"] as? String ?? titles.joined(separator: " · "),
                 "detail": item["next_step"] as? String ?? item["detail"] as? String ?? item["note"] as? String ?? "",
