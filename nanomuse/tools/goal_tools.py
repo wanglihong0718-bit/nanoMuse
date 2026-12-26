@@ -16,7 +16,7 @@ class Goals(BaseTool):
         "Manage the user's long-term goals and their step-by-step plans (persisted across sessions). "
         "Actions: `create` (title, description, steps[], category, due, check_in, timezone), "
         "`list` (status, category optional), `get` (goal_id), "
-        "`update` (goal_id + any of title, description, category, due, check_in; '' clears), "
+        "`update` (goal_id + any of title, description, category, due, check_in, timezone; '' clears), "
         "`update_step` (goal_id, step_index, status, note), `add_step` (goal_id, title), "
         "`propose` (goal_id, note=why, steps=revised remaining steps; the user accepts or dismisses "
         "in the app; never silently rewrite a plan), "
@@ -162,7 +162,11 @@ class Goals(BaseTool):
                         category=category,
                         due=due,
                         check_in=check_in,
-                        timezone=timezone,
+                        timezone=(
+                            timezone
+                            if timezone is not None
+                            else (self.timezone_of() if check_in is not None else None)
+                        ),
                     )
                 )
             if action == "update_step":
