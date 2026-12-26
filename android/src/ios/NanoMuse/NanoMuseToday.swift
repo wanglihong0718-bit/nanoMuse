@@ -168,6 +168,23 @@ struct NanoMuseTodayRoom: View {
                 }
             }
 
+            if let followups = snapshot?.followups, !followups.isEmpty {
+                Section(AppLocalized("Needs your attention")) {
+                    ForEach(followups) { item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(item.title.isEmpty ? item.kind : item.title)
+                                .font(.body.weight(.semibold))
+                            if !item.detail.isEmpty {
+                                Text(item.detail).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Text([item.kind, item.due.map(clock)].compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+
             Section(AppLocalized("Next goal steps")) {
                 if let goals = snapshot?.goals, goals.isEmpty {
                     Text(AppLocalized("No active goal steps waiting."))
