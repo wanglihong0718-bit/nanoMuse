@@ -62,9 +62,9 @@ struct NanoMuseTodayRoom: View {
         .sheet(item: $pendingEditTask) { item in
             NavigationStack {
                 Form {
-                    TextField(AppLocalized("What needs to get done?"), text: $taskEditDraft)
+                    TextField(todayTaskLabel("What needs to get done?"), text: $taskEditDraft)
                 }
-                .navigationTitle(AppLocalized("Edit task"))
+                .navigationTitle(todayTaskLabel("Edit task"))
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(AppLocalized("Cancel")) { pendingEditTask = nil }
@@ -91,7 +91,7 @@ struct NanoMuseTodayRoom: View {
             }
         }
         .confirmationDialog(
-            AppLocalized("Delete task?"),
+            todayTaskLabel("Delete task?"),
             isPresented: Binding(
                 get: { pendingDeleteTask != nil },
                 set: { if !$0 { pendingDeleteTask = nil } }
@@ -194,7 +194,7 @@ struct NanoMuseTodayRoom: View {
                 }
             }
 
-            Section(AppLocalized("Tasks")) {
+            Section(todayTaskLabel("Tasks")) {
                 HStack {
                     TextField(AppLocalized("What needs to get done?"), text: $taskDraft)
                         .textFieldStyle(.roundedBorder)
@@ -215,7 +215,7 @@ struct NanoMuseTodayRoom: View {
                 }
                 let tasks = snapshot?.tasks ?? []
                 if tasks.isEmpty {
-                    Text(AppLocalized("No tasks yet."))
+                    Text(todayTaskLabel("No tasks yet."))
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     ForEach(tasks) { item in
@@ -394,3 +394,19 @@ struct NanoMuseTodayRoom: View {
         return AppLocalized("Could not load Today.")
     }
 }
+
+private func todayTaskLabel(_ english: String) -> String {
+    let language = AppBundle.current.preferredLocalizations.first ?? Locale.current.identifier
+    if language.hasPrefix("zh") {
+        switch english {
+        case "Tasks": return "待办事项"
+        case "What needs to get done?": return "接下来需要做什么？"
+        case "No tasks yet.": return "还没有待办事项。"
+        case "Edit task": return "编辑待办"
+        case "Delete task?": return "确定删除这条待办吗？"
+        default: break
+        }
+    }
+    return AppLocalized(english)
+}
+
