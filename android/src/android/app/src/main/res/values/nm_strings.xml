@@ -1641,5 +1641,8 @@
     <string name="nm_today_tasks">Tasks</string>
     <string name="nm_today_task_hint">What needs to get done?</string>
     <string name="nm_today_task_add">Add</string>
+    <string name="nm_today_edit_task">Edit</string>
+    <string name="nm_today_edit_task_title">Edit task</string>
+    <string name="nm_today_save_task">Save</string>
     <string name="nm_today_no_tasks">No tasks yet.</string>
 </resources>
