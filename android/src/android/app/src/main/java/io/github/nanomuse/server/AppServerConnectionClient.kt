@@ -19,6 +19,7 @@ sealed interface AppServerConnectionResult {
         UNREACHABLE,
         NOT_PERSONAL_AGENT_SERVER,
         INVALID_TOKEN,
+        AUTHENTICATION_DISABLED,
         SERVER_ERROR,
     }
 }
@@ -71,6 +72,11 @@ class AppServerConnectionClient(
                 if (!health.optBoolean("ok", false)) {
                     return@withContext AppServerConnectionResult.Failed(
                         AppServerConnectionResult.Reason.NOT_PERSONAL_AGENT_SERVER,
+                    )
+                }
+                if (!health.optBoolean("auth", false)) {
+                    return@withContext AppServerConnectionResult.Failed(
+                        AppServerConnectionResult.Reason.AUTHENTICATION_DISABLED,
                     )
                 }
 
@@ -130,9 +136,13 @@ class AppServerConnectionClient(
             if (host.equals("localhost", ignoreCase = true)) return true
             val parts = host.split('.')
             if (parts.size != 4) return false
-            val octets = parts.map { part ->
+            val octets = IntArray(4)
+            for (index in parts.indices) {
+                val part = parts[index]
                 if (part.isEmpty() || part.length > 3 || part.any { !it.isDigit() }) return false
-                part.toIntOrNull()?.takeIf { it in 0..255 } ?: return false
+                val value = part.toIntOrNull() ?: return false
+                if (value !in 0..255) return false
+                octets[index] = value
             }
             return octets[0] == 10 ||
                 (octets[0] == 172 && octets[1] in 16..31) ||
