@@ -137,7 +137,17 @@ struct AppServerTodayClient {
             let calendar = try? JSONSerialization.jsonObject(with: calendarData) as? [String: Any],
             let upcoming = try? JSONSerialization.jsonObject(with: upcomingData) as? [String: Any]
         else { throw AppServerTodayClientError.invalidResponse }
-        let rawFollowups = upcoming["followups"] as? [[String: Any]] ?? []
+        var rawFollowups = upcoming["followups"] as? [[String: Any]] ?? []
+        if let waiting = upcoming["waiting_followup"] as? [String: Any] {
+            rawFollowups.append([
+                "id": waiting["id"] as? String ?? "waiting-followup",
+                "kind": "waiting",
+                "title": waiting["subject"] as? String ?? "",
+                "detail": [waiting["quote"] as? String ?? "", waiting["correction"] as? String ?? "", waiting["sender"] as? String ?? ""]
+                    .filter { !$0.isEmpty }.joined(separator: " · "),
+                "due": waiting["due"] as? String ?? ""
+            ])
+        }
         let followups = rawFollowups.enumerated().map { index, item -> [String: Any] in
             let titles = item["titles"] as? [String] ?? []
             return [
