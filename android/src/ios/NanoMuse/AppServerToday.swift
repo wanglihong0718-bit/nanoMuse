@@ -191,3 +191,25 @@ struct AppServerTodayClient {
         value.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? value
     }
 }
+/// Format a server ISO-8601 timestamp in the device's local time zone.
+/// Date-only values (for example a goal due date) are intentionally left unchanged.
+func todayClockLabel(
+    _ value: String,
+    timeZone: TimeZone = .current,
+    locale: Locale = .current
+) -> String {
+    guard value.contains("T") else { return value }
+    let fractional = ISO8601DateFormatter()
+    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let standard = ISO8601DateFormatter()
+    standard.formatOptions = [.withInternetDateTime]
+    guard let date = fractional.date(from: value) ?? standard.date(from: value) else {
+        return value
+    }
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.timeZone = timeZone
+    formatter.dateStyle = .none
+    formatter.timeStyle = .short
+    return formatter.string(from: date)
+}
