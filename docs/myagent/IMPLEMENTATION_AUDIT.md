@@ -262,3 +262,14 @@ A first native Memory destination has been added to the Android home navigation,
 - Added English and Simplified Chinese UI strings and wired the Memory tab to the server-pairing settings route.
 
 **Validation status:** All new/updated source, test, navigation, and resource files were read back from `feature/myagent-mvp`. The JVM tests have not been executed; no Gradle build, emulator test, or real-device test has been run. The current screen does not yet support adding/editing structured memories or the server's tidy preview/apply flow. iOS structured-memory integration remains pending.
+
+### Implemented: iOS app-server pairing and structured memory first slice
+
+- Added a separate Python app-server pairing flow to iOS Memory settings; it does not reuse the nanoMuse Cloud relay URL or credential.
+- Pairing credentials are stored in a device-only Keychain item. The token is not stored in UserDefaults or synchronizable iCloud Keychain.
+- Pairing checks GET /api/health and authenticated GET /api/state before saving. Redirects are disabled for these requests.
+- Remote hosts require HTTPS; plain HTTP is limited to hosts recognized as private/local by the existing iOS network policy.
+- iOS Memory now loads structured items and change history from the shared API, groups items by category while preserving unknown category names, displays source and timestamps, confirms forget, and supports undo for changes not already restored.
+- The prior Markdown file editor remains available as a clearly separate “Local Markdown files” destination.
+
+**Validation status:** The Swift source files were committed and read back from the feature branch. No Xcode build, simulator run, or physical-device test has been executed. The structured-memory first slice still has no add/edit or tidy-up controls, and cross-platform behavior has not been runtime-validated.
