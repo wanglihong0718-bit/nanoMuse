@@ -2069,7 +2069,7 @@ const zhCN: Record<string, string> = {
   "Cancel this reminder?": "确认取消这条提醒？",
   "Could not load Today.": "无法加载今天的安排。",
   "Some Today information could not be loaded.": "部分今天的安排暂时无法加载。",
-  "The action failed.": "操作失败，请重试。"
+  "The action failed.": "操作失败，请重试。",
   "Loading calendar…": "正在加载日历…",
   "Calendar information could not be loaded.": "日历信息暂时无法加载。",
   "Add reminder": "添加提醒",
