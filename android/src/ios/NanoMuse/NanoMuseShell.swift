@@ -997,7 +997,7 @@ struct NanoMuseHomeView: View {
         case .chat:
             EmptyView()
         case .today:
-            NavigationStack { NanoMuseTodayRoom(chrome: chrome, onOpenGoals: { tab = .goals }) }
+            NavigationStack { NanoMuseTodayRoom(chrome: chrome, onOpenGoals: { tab = .goals }, onCreateReminder: { prefillMainChat(AppLocalized("Help me set a reminder. Ask me for the details and time you need.")) }) }
         case .memory:
             NavigationStack { MemoryManagementView() }
         case .feed:
