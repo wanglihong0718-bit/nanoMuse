@@ -59,6 +59,49 @@ def test_memory_item_and_change_history_contract(memory_api: TestClient) -> None
     assert any(row["id"] == item["id"] for row in memory_api.get("/api/memory").json())
 
 
+def test_memory_edit_is_logged_and_can_be_undone(memory_api: TestClient) -> None:
+    created = memory_api.post(
+        "/api/memory",
+        json={"content": "Lives in Beijing", "category": "profile"},
+    )
+    assert created.status_code == 200
+    item = created.json()
+
+    edited = memory_api.patch(
+        f"/api/memory/{item['id']}",
+        json={"content": "Lives in Shanghai", "category": "general"},
+    )
+    assert edited.status_code == 200
+    assert edited.json()["id"] == item["id"]
+    assert edited.json()["content"] == "Lives in Shanghai"
+    assert edited.json()["category"] == "general"
+    assert edited.json()["updated_at"]
+
+    changes = memory_api.get("/api/memory/changes?limit=30").json()
+    rewrite = next(change for change in changes if change["action"] == "rewrite")
+    assert rewrite["before"][0]["content"] == "Lives in Beijing"
+    assert rewrite["after"]["content"] == "Lives in Shanghai"
+    assert rewrite["restored"] is False
+
+    restored = memory_api.post(f"/api/memory/changes/{rewrite['id']}/restore")
+    assert restored.status_code == 200
+    assert restored.json()["restored"] is True
+    current = next(row for row in memory_api.get("/api/memory").json() if row["id"] == item["id"])
+    assert current["content"] == "Lives in Beijing"
+    assert current["category"] == "profile"
+
+
+def test_memory_edit_requires_a_change_and_valid_content(memory_api: TestClient) -> None:
+    created = memory_api.post(
+        "/api/memory",
+        json={"content": "A valid memory", "category": "profile"},
+    )
+    memory_id = created.json()["id"]
+    assert memory_api.patch(f"/api/memory/{memory_id}", json={}).status_code == 400
+    assert memory_api.patch(f"/api/memory/{memory_id}", json={"content": ""}).status_code == 422
+    assert memory_api.patch("/api/memory/missing", json={"content": "Updated"}).status_code == 404
+
+
 def test_memory_contract_rejects_missing_ids_and_accepts_unknown_categories(
     memory_api: TestClient,
 ) -> None:
