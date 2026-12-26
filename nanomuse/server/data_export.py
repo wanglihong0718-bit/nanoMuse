@@ -46,6 +46,7 @@ FILES = (
     "memory.db",
     "goals.db",
     "reminders.db",
+    "tasks.db",
     "triggers.db",
     "scheduled-deliveries.db",
     "nudges.json",
@@ -59,7 +60,7 @@ FILES = (
 
 # The SQLite databases among the files: shipped as a self-consistent snapshot, not as the
 # raw bytes of a file a writer may be mid-way through (the rollback journal never ships).
-DATABASES = ("memory.db", "goals.db", "reminders.db", "triggers.db", "scheduled-deliveries.db")
+DATABASES = ("memory.db", "goals.db", "reminders.db", "tasks.db", "triggers.db", "scheduled-deliveries.db")
 
 # Retry budget for SQLite's online backup of an already-open database.
 DATABASE_WAIT_S = 5.0
@@ -75,6 +76,7 @@ ideas.json                the ideas kept for a new chat
 memory.db                 what the agent remembers
 goals.db                  goals and their steps
 reminders.db              reminders and routines
+tasks.db                  standalone checklist tasks
 triggers.db               standing instructions that fire on something happening
 scheduled-deliveries.db   what a reminder or routine still owes a chat, mid-delivery
 nudges.json               the relay's nudges as last fetched
