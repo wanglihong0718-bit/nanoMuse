@@ -273,7 +273,11 @@ class GoalStore:
         zone = ZoneInfo(timezone) if timezone else None
         gid = "g_" + uuid.uuid4().hex[:6]
         now = _now()
-        nxt = next_check_in(check_in, after=datetime.now(zone) if zone else None) if check_in else None
+        nxt = (
+            next_check_in(check_in, after=datetime.now(zone) if zone else None)
+            if check_in
+            else None
+        )
         self._conn.execute(
             "INSERT INTO goals (id,title,description,status,notes,created_at,updated_at,"
             "category,due,check_in,next_check_in,proposal,timezone) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -386,7 +390,11 @@ class GoalStore:
             effective_timezone = fields.get("timezone", goal.timezone)
             zone = ZoneInfo(effective_timezone) if effective_timezone else None
             cadence = fields.get("check_in", goal.check_in)
-            nxt = next_check_in(cadence, after=datetime.now(zone) if zone else None) if cadence else None
+            nxt = (
+                next_check_in(cadence, after=datetime.now(zone) if zone else None)
+                if cadence
+                else None
+            )
             fields["next_check_in"] = (
                 nxt.astimezone(UTC).isoformat(timespec="seconds") if nxt else ""
             )
@@ -566,7 +574,11 @@ class GoalStore:
             return None
         if occurrence and goal.next_check_in != occurrence:
             return goal
-        zone = ZoneInfo(goal.timezone) if goal.timezone else (now or datetime.now(UTC)).astimezone().tzinfo
+        zone = (
+            ZoneInfo(goal.timezone)
+            if goal.timezone
+            else (now or datetime.now(UTC)).astimezone().tzinfo
+        )
         after = (now or datetime.now(UTC)).astimezone(zone)
         if goal.next_check_in:
             scheduled = datetime.fromisoformat(goal.next_check_in).astimezone(zone)
