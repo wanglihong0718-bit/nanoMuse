@@ -44,6 +44,7 @@ import type {
   StateSnapshot,
   StudioSession,
   StudioView,
+  StandaloneTask,
   SyncState,
   TestResult,
   ThreadMeta,
@@ -279,6 +280,12 @@ export const api = {
   resetApprovals: () => request<{ ok: boolean }>("/api/approvals", { method: "DELETE" }),
   revokeGrant: (key: string) =>
     request<{ ok: boolean }>(`/api/approvals/grants/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  tasks: (all = false) => request<StandaloneTask[]>(`/api/tasks${all ? "?all=1" : ""}`),
+  createTask: (body: { title: string; description?: string; due_at?: string; priority?: "low" | "normal" | "high" }) =>
+    request<StandaloneTask>("/api/tasks", json(body)),
+  updateTask: (id: string, patch: Partial<Pick<StandaloneTask, "title" | "description" | "due_at" | "priority" | "status">>) =>
+    request<StandaloneTask>(`/api/tasks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteTask: (id: string) => request<{ ok: boolean }>(`/api/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   goals: () => request<Goal[]>("/api/goals"),
   createGoal: (body: { title: string; description?: string; steps?: string[]; category?: string; due?: string; check_in?: string }) =>
     request<Goal>("/api/goals", json(body)),
