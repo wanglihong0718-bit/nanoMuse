@@ -69,3 +69,8 @@
 ## 7. 当前验证边界
 
 仓库已有 ReminderStore、服务端 scheduler、delivery outbox、REST API 和提醒工具测试。新增的 Tasks 与 Reminder 工具描述和系统提示词提供了路由规则及中英文示例。自动化测试和模型端到端路由仍需在可运行的开发环境执行；仅检查代码和文档不能替代实际运行验证。
+
+
+## Reminder timezone behavior
+
+Recurring reminders can store an explicit IANA timezone (for example `Asia/Shanghai` or `America/Los_Angeles`). The cadence calculator preserves that timezone and follows daylight-saving transitions. The agent must ask when the user's timezone is unknown rather than silently using the server timezone. Existing reminders without a timezone retain legacy server-local behavior until edited or recreated.
