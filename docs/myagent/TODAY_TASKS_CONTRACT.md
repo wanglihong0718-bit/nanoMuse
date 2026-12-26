@@ -42,7 +42,7 @@ All endpoints below require `Authorization: Bearer <server token>`.
 - `DELETE /api/reminders/{id}`: cancel an active reminder/routine.
 - `GET /api/upcoming`: goal queue, check-ins, reminders, triggers, follow-ups, quiet hours and next scheduler wake.
 
-The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `next_at`, `repeat`, `created_at`, `last_fired_at`, and `fired`. Its kinds are `remind` and `task`; the latter is the existing agent-executed routine path, not a general-purpose checklist task.
+The `Reminder` record has `id`, `text`, `kind`, `thread`, `status`, `next_at`, `repeat`, `timezone`, `created_at`, `last_fired_at`, and `fired`. The `timezone` is an optional IANA zone for local-time scheduling; legacy records without one retain server-local behavior. Its kinds are `remind` and `task`; the latter is the existing agent-executed scheduled-work path, not a general-purpose checklist task.
 
 ## First UI release
 
@@ -105,6 +105,7 @@ Independent checklist tasks are now a separate server-owned data type. They are 
 
 - SQLite owner: `tasks.db`, shared by all paired clients.
 - Fields: `id`, `title`, `description`, `status` (`open` / `done`), `priority` (`low` / `normal` / `high`), `due_at` (optional ISO-8601 date/timestamp), `source`, `created_at`, `updated_at`, `completed_at`.
+- Task lists sort open items before completed items, then by the absolute instant represented by an ISO timestamp (so different UTC offsets do not produce misleading order); date-only values remain date-only in storage and display.
 - `GET /api/tasks`: open tasks; `?all=1` includes completed tasks.
 - `POST /api/tasks`: create a user task.
 - `PATCH /api/tasks/{id}`: edit fields or change status. Reopening clears `completed_at`.
