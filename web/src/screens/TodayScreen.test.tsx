@@ -100,6 +100,19 @@ describe("TodayScreen", () => {
     expect(api.createTask).toHaveBeenCalledWith({ title: "Buy groceries" });
   });
 
+  it("updates task due date and priority", async () => {
+    const update = vi.spyOn(api, "updateTask").mockImplementation(async (id, patch) => ({
+      ...taskItems[0], id, ...patch,
+    } as StandaloneTask));
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const due = screen.root.findAllByType("input").find((item) => item.props["aria-label"] === "Task due date and time");
+    await act(async () => { due?.props.onChange({ target: { value: "2027-01-10T09:30" } }); });
+    expect(update).toHaveBeenCalledWith("task-1", { due_at: new Date("2027-01-10T09:30").toISOString() });
+    const priority = screen.root.findAllByType("select").find((item) => item.props["aria-label"] === "Task priority");
+    await act(async () => { priority?.props.onChange({ target: { value: "high" } }); });
+    expect(update).toHaveBeenCalledWith("task-1", { priority: "high" });
+  });
+
   it("edits a standalone task through the shared task API", async () => {
     vi.spyOn(window, "prompt").mockReturnValue("Buy fruit");
     const updated = { ...taskItems[0], title: "Buy fruit" };
