@@ -2049,6 +2049,7 @@ const zhCN: Record<string, string> = {
   "Complete task": "完成待办",
   "Reopen task": "重新打开待办",
   "Delete task": "删除待办",
+  "Edit task": "编辑待办",
   "Delete task?": "确定删除这条待办吗？",
   "Refresh Today": "刷新今天",
   "Calendar": "日历安排",
