@@ -199,10 +199,19 @@ struct MemoryManagementView: View {
 
     private let client = AppServerMemoryClient()
 
-    private var groupedMemories: [(key: String, values: [AppServerMemoryItem])] {
+    private struct MemoryCategoryGroup: Identifiable {
+        let key: String
+        let values: [AppServerMemoryItem]
+        var id: String { key }
+    }
+
+    private var groupedMemories: [MemoryCategoryGroup] {
         let groups = Dictionary(grouping: memories, by: { $0.category.isEmpty ? "general" : $0.category })
         return groups.keys.sorted().map { key in
-            (key, (groups[key] ?? []).sorted { $0.createdAt > $1.createdAt })
+            MemoryCategoryGroup(
+                key: key,
+                values: (groups[key] ?? []).sorted { $0.createdAt > $1.createdAt }
+            )
         }
     }
 
@@ -329,7 +338,7 @@ struct MemoryManagementView: View {
                 if memories.isEmpty && !isLoading {
                     VStack(spacing: 8) { Label("No structured memories", systemImage: "brain"); Text("Memories saved on the app server will appear here.").font(.footnote).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 24)
                 } else {
-                    ForEach(groupedMemories, id: \.key) { group in
+                    ForEach(groupedMemories) { group in
                         Section(categoryTitle(group.key)) {
                             ForEach(group.values) { item in
                                 VStack(alignment: .leading, spacing: 7) {
