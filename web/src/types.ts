@@ -1,3 +1,19 @@
+export type StandaloneTaskStatus = "open" | "done";
+export type TaskPriority = "low" | "normal" | "high";
+
+export interface StandaloneTask {
+  id: string;
+  title: string;
+  description: string;
+  status: StandaloneTaskStatus;
+  priority: TaskPriority;
+  due_at: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
 export type RiskLevel = "safe" | "moderate" | "sensitive";
 
 interface BaseEvent {
