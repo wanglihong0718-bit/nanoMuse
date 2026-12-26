@@ -198,6 +198,7 @@ private fun ConnectedTodayTab(
                     item { Text(stringResource(R.string.nm_today_no_tasks), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                 } else {
                     items(data.tasks, key = { "task:${it.id}" }) { task ->
+                        val dueLabel = if (!task.dueAt.isNullOrBlank()) stringResource(R.string.nm_today_task_due_short) + ": " + task.dueAt else null
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
@@ -215,7 +216,7 @@ private fun ConnectedTodayTab(
                                     Text(task.title, fontWeight = FontWeight.Medium)
                                     if (task.description.isNotBlank()) Text(task.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(
-                                        listOfNotNull(task.dueAt?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.nm_today_task_due_short) + ": " + it }, stringResource(when (task.priority) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })).joinToString(" · "),
+                                        listOfNotNull(dueLabel, stringResource(when (task.priority) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })).joinToString(" · "),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
