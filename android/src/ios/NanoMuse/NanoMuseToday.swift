@@ -370,7 +370,11 @@ struct NanoMuseTodayRoom: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(checkIn.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
                                 Text(
-                                    [clock(checkIn.at, timezone: checkIn.timezone), checkIn.cadence, checkIn.timezone]
+                                    [
+                                        clock(checkIn.at, timezone: checkIn.timezone),
+                                        checkIn.cadence,
+                                        checkIn.timezone,
+                                    ]
                                         .compactMap { $0 }
                                         .joined(separator: " · ")
                                 )
