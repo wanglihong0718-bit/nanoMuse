@@ -216,7 +216,15 @@ class AppServerTodayClient(
     ): AppServerTodayResult<T> = withContext(Dispatchers.IO) {
         val pairing = AppServerConnectionClient().check(baseUrl, token)
         if (pairing !is AppServerConnectionResult.Connected) {
-            return@withContext AppServerTodayResult.Failure("connection")
+            return@withContext AppServerTodayResult.Failure(
+                when ((pairing as? AppServerConnectionResult.Failed)?.reason) {
+                    AppServerConnectionResult.Reason.INVALID_TOKEN -> "token"
+                    AppServerConnectionResult.Reason.AUTHENTICATION_DISABLED -> "auth"
+                    AppServerConnectionResult.Reason.INSECURE_REMOTE_URL -> "https"
+                    AppServerConnectionResult.Reason.INVALID_URL -> "url"
+                    else -> "connection"
+                },
+            )
         }
         try {
             val request = Request.Builder()
