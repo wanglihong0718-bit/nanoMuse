@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -20,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -116,6 +120,11 @@ private fun StructuredMemoryTab(
     var error by remember { mutableStateOf<String?>(null) }
     var pendingForget by remember { mutableStateOf<StructuredMemoryItem?>(null) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
+    var editingMemory by remember { mutableStateOf<StructuredMemoryItem?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
+    var editorContent by remember { mutableStateOf("") }
+    var editorCategory by remember { mutableStateOf("profile") }
+    var tidyPreview by remember { mutableStateOf<io.github.nanomuse.server.StructuredMemoryTidyReport?>(null) }
 
     suspend fun refresh() {
         loading = true
@@ -169,6 +178,30 @@ private fun StructuredMemoryTab(
             }
             IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) {
                 Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.nm_memory_refresh))
+            }
+            IconButton(onClick = {
+                editingMemory = null
+                editorContent = ""
+                editorCategory = "profile"
+                showEditor = true
+            }) {
+                Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.nm_memory_add))
+            }
+            if ((memories?.size ?: 0) >= 2) {
+                IconButton(onClick = {
+                    scope.launch {
+                        when (val preview = client.previewTidy(credentials.baseUrl, credentials.token)) {
+                            is AppServerMemoryResult.Success -> {
+                                if (preview.value.changed == 0) {
+                                    actionMessage = context.getString(R.string.nm_memory_tidy_nothing)
+                                } else tidyPreview = preview.value
+                            }
+                            is AppServerMemoryResult.Failure -> error = context.getString(R.string.nm_memory_mutation_error)
+                        }
+                    }
+                }, enabled = !loading) {
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = stringResource(R.string.nm_memory_tidy))
+                }
             }
             TextButton(onClick = onConfigureServer) {
                 Text(stringResource(R.string.nm_memory_server_settings))
@@ -291,6 +324,18 @@ private fun StructuredMemoryTab(
                                             modifier = Modifier.weight(1f),
                                             style = MaterialTheme.typography.bodyMedium,
                                         )
+                                        IconButton(onClick = {
+                                            editingMemory = item
+                                            editorContent = item.content
+                                            editorCategory = item.category
+                                            showEditor = true
+                                        }) {
+                                            Icon(
+                                                Icons.Outlined.Edit,
+                                                contentDescription = stringResource(R.string.nm_memory_edit),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                         IconButton(onClick = { pendingForget = item }) {
                                             Icon(
                                                 Icons.Outlined.DeleteOutline,
@@ -314,6 +359,108 @@ private fun StructuredMemoryTab(
                 }
             }
         }
+    }
+
+    if (showEditor) {
+        AlertDialog(
+            onDismissRequest = { showEditor = false },
+            title = {
+                Text(stringResource(if (editingMemory == null) R.string.nm_memory_add_title else R.string.nm_memory_edit_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editorContent,
+                        onValueChange = { editorContent = it },
+                        label = { Text(stringResource(R.string.nm_memory_content)) },
+                        minLines = 3,
+                        maxLines = 6,
+                    )
+                    OutlinedTextField(
+                        value = editorCategory,
+                        onValueChange = { editorCategory = it },
+                        label = { Text(stringResource(R.string.nm_memory_category)) },
+                        singleLine = true,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditor = false }) {
+                    Text(stringResource(R.string.nm_memory_cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = editorContent.isNotBlank() && editorCategory.isNotBlank() && !loading,
+                    onClick = {
+                        scope.launch {
+                            loading = true
+                            val result = if (editingMemory == null) {
+                                client.add(credentials.baseUrl, credentials.token, editorContent, editorCategory)
+                            } else {
+                                client.update(credentials.baseUrl, credentials.token, editingMemory!!.id, editorContent, editorCategory)
+                            }
+                            loading = false
+                            when (result) {
+                                is AppServerMemoryResult.Success -> {
+                                    showEditor = false
+                                    actionMessage = context.getString(
+                                        if (editingMemory == null) R.string.nm_memory_add_success else R.string.nm_memory_edit_success,
+                                    )
+                                    editingMemory = null
+                                    refresh()
+                                }
+                                is AppServerMemoryResult.Failure -> error = context.getString(R.string.nm_memory_mutation_error)
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.nm_memory_save)) }
+            },
+        )
+    }
+
+    val preview = tidyPreview
+    if (preview != null) {
+        AlertDialog(
+            onDismissRequest = { tidyPreview = null },
+            title = { Text(stringResource(R.string.nm_memory_tidy_preview_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.nm_memory_tidy_preview_summary, preview.mergedCount, preview.droppedCount))
+                    preview.previewLines.take(5).forEach { line ->
+                        Text("• $line", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (preview.previewLines.size > 5) {
+                        Text(stringResource(R.string.nm_memory_tidy_more, preview.previewLines.size - 5), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(stringResource(R.string.nm_memory_tidy_undo_note), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tidyPreview = null }) { Text(stringResource(R.string.nm_memory_cancel)) }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    tidyPreview = null
+                    scope.launch {
+                        loading = true
+                        when (val result = client.tidy(credentials.baseUrl, credentials.token)) {
+                            is AppServerMemoryResult.Success -> {
+                                actionMessage = context.getString(
+                                    R.string.nm_memory_tidy_done,
+                                    result.value.mergedCount,
+                                    result.value.droppedCount,
+                                )
+                                showHistory = true
+                                refresh()
+                            }
+                            is AppServerMemoryResult.Failure -> error = context.getString(R.string.nm_memory_mutation_error)
+                        }
+                        loading = false
+                    }
+                }) { Text(stringResource(R.string.nm_memory_tidy_apply)) }
+            },
+        )
     }
 
     val forgetting = pendingForget
