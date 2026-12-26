@@ -162,6 +162,12 @@ class Goals(BaseTool):
             if action == "get":
                 return show(self.store.get(goal_id))
             if action == "update":
+                if timezone == "" and check_in is None:
+                    existing = self.store.get(goal_id)
+                    if existing and existing.check_in:
+                        return ToolResult.fail(
+                            "clear the goal check-in cadence before removing its timezone"
+                        )
                 if check_in:
                     existing = self.store.get(goal_id)
                     schedule_timezone = (
@@ -184,9 +190,7 @@ class Goals(BaseTool):
                         category=category,
                         due=due,
                         check_in=check_in,
-                        timezone=(
-                            schedule_timezone
-                        ),
+                        timezone=schedule_timezone,
                     )
                 )
             if action == "update_step":
