@@ -115,7 +115,7 @@ A person who wants a phone-based assistant to understand natural-language and vo
 
 ### Additional implementation status (2026-12-26)
 
-- Task due dates and priorities can be created and edited in Web, Android and iOS; a due date is a deadline only and does not schedule a notification.
+- Task due dates and priorities can be created and edited in Web, Android and iOS. Native clients use date/time pickers, display deadlines in device-local time, and serialize explicit offsets; a due date is a deadline only and does not schedule a notification.
 - Natural-language tool guidance now distinguishes plain to-dos/deadlines from explicit time-based reminders and scheduled agent work, with Chinese and English examples.
 - Existing ReminderStore, scheduler and delivery outbox are reused for reminders; no duplicate reminder infrastructure is introduced.
 - The acceptance matrix is documented in `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
