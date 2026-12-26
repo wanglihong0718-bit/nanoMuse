@@ -235,6 +235,7 @@ class ReminderBody(BaseModel):
     at: str = ""
     repeat: str = ""
     thread: str = ""
+    timezone: str = Field(default="", max_length=64)
 
 
 class TaskBody(BaseModel):
@@ -901,7 +902,8 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
     async def create_reminder(body: ReminderBody) -> dict[str, Any]:
         try:
             item = svc.create_reminder(
-                body.text, at=body.at, repeat=body.repeat, kind=body.kind, thread=body.thread
+                body.text, at=body.at, repeat=body.repeat, kind=body.kind, thread=body.thread,
+                timezone=body.timezone,
             )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
