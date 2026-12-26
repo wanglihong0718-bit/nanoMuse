@@ -447,7 +447,7 @@ export const api = {
     request<ConnectionsData["email"]>("/api/connections/email", { method: "PUT", body: JSON.stringify(body) }),
   disconnectEmail: () => request<ConnectionsData["email"]>("/api/connections/email", { method: "DELETE" }),
   testEmail: () => request<TestResult>("/api/connections/email/test", { method: "POST" }),
-  calendar: () => request<CalendarData>("/api/calendar"),
+  calendar: (days = 2) => request<CalendarData>(`/api/calendar?days=${days}`),
   setCalendar: (body: Record<string, unknown>) =>
     request<ConnectionsData["calendar"]>("/api/connections/calendar", { method: "PUT", body: JSON.stringify(body) }),
   addCalendarFeed: (name: string, url: string, review?: { revision: string; enabled: boolean }) =>
