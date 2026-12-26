@@ -75,13 +75,13 @@ class Tasks(BaseTool):
                     source="agent",
                 )
                 self._changed()
-                return ToolResult(output=f"Task created.\\n{item.title} [{item.id}]")
+                return ToolResult(output=f"Task created.\n{item.title} [{item.id}]")
             if action == "list":
                 items = self.store.list(None)
                 if not items:
                     return ToolResult(output="No tasks.")
                 return ToolResult(
-                    output="\\n".join(
+                    output="\n".join(
                         f"[{item.status}] {item.title} ({item.priority}) [{item.id}]"
                         + (f" — {item.description}" if item.description else "")
                         for item in items
@@ -105,7 +105,7 @@ class Tasks(BaseTool):
                 if item is None:
                     return ToolResult.fail(f"no task {task_id}")
                 self._changed()
-                return ToolResult(output=f"Task updated.\\n{item.title} [{item.status}]")
+                return ToolResult(output=f"Task updated.\n{item.title} [{item.status}]")
             if action == "delete":
                 if not task_id:
                     return ToolResult.fail("`task_id` is required")
