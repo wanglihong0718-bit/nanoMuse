@@ -2276,10 +2276,11 @@ class MuseService:
             tool.on_change = lambda: self.bus.publish({"kind": "reminders"})
 
     def create_reminder(
-        self, text: str, at: str = "", repeat: str = "", kind: str = "remind", thread: str = ""
+        self, text: str, at: str = "", repeat: str = "", kind: str = "remind",
+        thread: str = "", timezone: str = ""
     ) -> Reminder:
         item = self.app.reminders.create(
-            text, at=at, repeat=repeat, kind=kind, thread=thread or MAIN_THREAD
+            text, at=at, repeat=repeat, kind=kind, thread=thread or MAIN_THREAD, timezone=timezone
         )
         self.bus.publish({"kind": "reminders"})
         return item
