@@ -1096,6 +1096,7 @@ def test_side_chats_are_isolated(server):
     client.post(f"/api/threads/{t['id']}/send", json={"text": "side question", "timezone": "Asia/Shanghai"})
     wait_for(lambda: events_of(client, t["id"], "assistant"))
     assert service.threads[t["id"]].agent.user_timezone == "Asia/Shanghai"
+    assert "Asia/Shanghai" in llm.calls[-1]["messages"][0].content
     assert events_of(client, "main") == []
     assert (
         client.patch(f"/api/threads/{t['id']}", json={"title": "Kyoto trip"}).json()["title"]
