@@ -1592,7 +1592,7 @@
     <string name="nm_memory_edit_title">Edit memory</string>
     <string name="nm_memory_content">Memory content</string>
     <string name="nm_memory_category">Category</string>
-    <string name="nm_memory_cancel">Cancel</string>
+
     <string name="nm_memory_save">Save</string>
     <string name="nm_memory_add_success">Memory added.</string>
     <string name="nm_memory_edit_success">Memory updated. You can undo it in change history.</string>
