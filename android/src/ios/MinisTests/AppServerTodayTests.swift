@@ -91,6 +91,21 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertEqual(snapshot.followups.last?.title, "Reply to Alex")
     }
 
+
+    func testTaskDeadlineDatePickerRoundTripsAndKeepsDateOnlyValues() {
+        let original = todayTaskDueDate("2026-12-26T10:00:00+08:00")!
+        let serialized = todayTaskDueAtISO8601(original)
+        XCTAssertEqual(todayTaskDueDate(serialized), original)
+
+        let dateOnly = todayTaskDueDate("2026-12-31")!
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour], from: dateOnly)
+        XCTAssertEqual(components.year, 2026)
+        XCTAssertEqual(components.month, 12)
+        XCTAssertEqual(components.day, 31)
+        XCTAssertEqual(components.hour, 9)
+        XCTAssertEqual(todayTaskDueLabel("2026-12-31"), "2026-12-31")
+    }
+
     func testTodayClockLabelUsesLocalTimeZone() {
         let utc = TimeZone(secondsFromGMT: 0)!
         let losAngeles = TimeZone(identifier: "America/Los_Angeles")!
