@@ -532,11 +532,12 @@ struct MemoryManagementView: View {
                 }
                 showEditor = false
                 self.editingMemory = nil
+                isLoading = false
                 await refresh(credentials)
             } catch {
                 errorMessage = memoryErrorText(error)
+                isLoading = false
             }
-            isLoading = false
         }
     }
 
@@ -547,11 +548,12 @@ struct MemoryManagementView: View {
                 _ = try await client.tidy(credentials: credentials)
                 tidyPreview = nil
                 showingHistory = true
+                isLoading = false
                 await refresh(credentials)
             } catch {
                 errorMessage = memoryErrorText(error)
+                isLoading = false
             }
-            isLoading = false
         }
     }
 
