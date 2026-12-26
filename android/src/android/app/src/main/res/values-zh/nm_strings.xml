@@ -1634,6 +1634,8 @@
     <string name="nm_today_tasks">待办事项</string>
     <string name="nm_today_task_hint">接下来需要做什么？</string>
     <string name="nm_today_task_add">添加</string>
+    <string name="nm_today_delete_task">删除</string>
+    <string name="nm_today_delete_task_title">删除这条待办？</string>
     <string name="nm_today_edit_task">编辑</string>
     <string name="nm_today_edit_task_title">编辑待办</string>
     <string name="nm_today_save_task">保存</string>
