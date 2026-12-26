@@ -1091,9 +1091,16 @@ def test_side_chats_are_isolated(server):
     client, service, llm = server
     t = client.post("/api/threads", json={"title": "Trip"}).json()
     assert t["title"] == "Trip"
-    assert client.post(f"/api/threads/{t['id']}/send", json={"text": "bad timezone", "timezone": "Mars/Olympus"}).status_code == 400
+    bad_timezone = client.post(
+        f"/api/threads/{t['id']}/send",
+        json={"text": "bad timezone", "timezone": "Mars/Olympus"},
+    )
+    assert bad_timezone.status_code == 400
     llm.script.append(LLMResponse(content="side reply"))
-    client.post(f"/api/threads/{t['id']}/send", json={"text": "side question", "timezone": "Asia/Shanghai"})
+    client.post(
+        f"/api/threads/{t['id']}/send",
+        json={"text": "side question", "timezone": "Asia/Shanghai"},
+    )
     wait_for(lambda: events_of(client, t["id"], "assistant"))
     assert service.threads[t["id"]].agent.user_timezone == "Asia/Shanghai"
     assert "Asia/Shanghai" in llm.calls[-1]["messages"][0].content
@@ -2507,7 +2514,10 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
             LLMResponse(content="Done — I'll remind you at six."),
         ]
     )
-    client.post(f"/api/threads/{side['id']}/send", json={"text": "remind me at six to call mum", "timezone": "Asia/Shanghai"})
+    client.post(
+        f"/api/threads/{side['id']}/send",
+        json={"text": "remind me at six to call mum", "timezone": "Asia/Shanghai"},
+    )
     wait_idle(service, side["id"])
     items = client.get("/api/reminders").json()
     assert len(items) == 1 and items[0]["thread"] == side["id"] and items[0]["kind"] == "remind"
@@ -2521,7 +2531,12 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     assert client.post("/api/reminders", json={"text": "x"}).status_code == 400
     r = client.post(
         "/api/reminders",
-        json={"text": "summarise unread email", "repeat": "weekdays 07:30", "kind": "task", "timezone": "Asia/Shanghai"},
+        json={
+            "text": "summarise unread email",
+            "repeat": "weekdays 07:30",
+            "kind": "task",
+            "timezone": "Asia/Shanghai",
+        },
     )
     assert r.status_code == 200 and r.json()["repeat"] == "weekdays 07:30"
     routine = r.json()
