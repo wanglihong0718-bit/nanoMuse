@@ -310,7 +310,7 @@ private fun ConnectedTodayTab(
                                 Text(reminder.text, fontWeight = FontWeight.SemiBold)
                                 Text(
                                     listOf(
-                                        reminder.nextAt?.let { clock(it, reminder.timezone) },
+                                        reminder.nextAt?.let { todayClockLabel(it, reminder.timezone) },
                                         reminder.repeat.takeIf { it.isNotBlank() },
                                         reminder.timezone?.takeIf { it.isNotBlank() },
                                         if (reminder.kind == "task") context.getString(R.string.nm_today_routine) else context.getString(R.string.nm_today_reminder),
@@ -514,9 +514,11 @@ private fun SectionTitle(title: String, count: Int) {
     }
 }
 
-private fun clock(value: String, timezone: String? = null): String {
+internal fun todayClockLabel(value: String, timezone: String? = null): String {
     if ('T' !in value) return value
     val zone = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
     return parseTaskDueAt(value, zone)?.format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
         ?: value.substringAfter('T').take(5)
 }
+
+private fun clock(value: String): String = todayClockLabel(value)
