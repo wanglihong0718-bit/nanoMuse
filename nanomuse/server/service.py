@@ -22,6 +22,7 @@ import uuid
 from collections.abc import Coroutine, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from datetime import time as time_of_day
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -1237,6 +1238,7 @@ class MuseService:
         language: str = "",
         via: str = "",
         delivery: str = "",
+        timezone: str = "",
     ) -> dict[str, Any]:
         """Queue a message for a thread. Returns the timeline event that was created.
 
@@ -1257,6 +1259,13 @@ class MuseService:
             raise ValueError("empty message")
         once = self.cloud_once() if via == "cloud" else None
         thread = self.threads.get(thread_id) or self._make_thread(thread_id, thread_id)
+        timezone = (timezone or "").strip()
+        if timezone:
+            try:
+                ZoneInfo(timezone)
+            except (ZoneInfoNotFoundError, ValueError) as exc:
+                raise ValueError(f"invalid client timezone: {timezone}") from exc
+            thread.agent.user_timezone = timezone
         thread.updated_at = now_iso()
         if language:
             # remembered on the conversation: a chat addressed to another device passes it on
