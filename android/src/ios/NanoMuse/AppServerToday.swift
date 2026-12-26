@@ -23,12 +23,14 @@ struct AppServerTodayReminder: Decodable, Identifiable, Hashable {
     let status: String
     let nextAt: String?
     let repeatRule: String
+    let timezone: String?
     let fired: Int
 
     enum CodingKeys: String, CodingKey {
         case id, text, kind, status, fired
         case nextAt = "next_at"
         case repeatRule = "repeat"
+        case timezone
     }
 }
 
