@@ -16,6 +16,23 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def _due_sort_key(value: str) -> tuple[int, float, str]:
+    """Sort ISO deadlines by their actual instant, not their textual UTC offset.
+
+    Date-only and timezone-naive values have no offset; treat them as UTC solely
+    for stable ordering. Keep the original value unchanged for client display.
+    """
+    if not value:
+        return (1, 0.0, "")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return (0, float("inf"), value)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return (0, parsed.astimezone(UTC).timestamp(), value)
+
+
 @dataclass
 class Task:
     id: str
@@ -104,16 +121,18 @@ class TaskStore:
 
     def list(self, status: str | None = "open") -> list[Task]:
         if status is None:
-            rows = self._conn.execute(
-                "SELECT * FROM tasks ORDER BY CASE WHEN status='open' THEN 0 ELSE 1 END, "
-                "CASE WHEN due_at='' THEN 1 ELSE 0 END, due_at, created_at DESC"
-            ).fetchall()
+            rows = self._conn.execute("SELECT * FROM tasks").fetchall()
         else:
-            rows = self._conn.execute(
-                "SELECT * FROM tasks WHERE status=? ORDER BY "
-                "CASE WHEN due_at='' THEN 1 ELSE 0 END, due_at, created_at DESC",
-                (status,),
-            ).fetchall()
+            rows = self._conn.execute("SELECT * FROM tasks WHERE status=?", (status,)).fetchall()
+        rows = sorted(
+            rows,
+            key=lambda row: (
+                0 if row["status"] == "open" else 1,
+                *_due_sort_key(row["due_at"]),
+                # Newer tasks first when deadlines are equal.
+                -datetime.fromisoformat(row["created_at"].replace("Z", "+00:00")).timestamp(),
+            ),
+        )
         return [self._row(row) for row in rows]
 
     def update(self, task_id: str, **changes: str | None) -> Task | None:
