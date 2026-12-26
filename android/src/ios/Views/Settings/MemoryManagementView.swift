@@ -479,7 +479,7 @@ struct MemoryManagementView: View {
             let report = tidyPreview
             Text(report.map {
                 "This pass will merge \($0.plannedMergeCount) groups and remove \($0.plannedDropCount) items. You can undo each change in history.\n\n" +
-                $0.planned.prefix(4).map { $0.reason ?? $0.op }.joined(separator: "\n")
+                $0.lines.prefix(4).joined(separator: "\n")
             } ?? "Review the proposed changes before applying.")
         }
         .refreshable { await refresh(credentials) }
