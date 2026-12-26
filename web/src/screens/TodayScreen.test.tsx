@@ -28,7 +28,7 @@ const calendar = {
 } as CalendarData;
 
 const upcoming = {
-  proactive: true, proactivity: "balanced", interval_minutes: 30, effective_interval_minutes: 30,
+  proactive: true, proactivity: "default", interval_minutes: 30, effective_interval_minutes: 30,
   quiet_hours: "", quiet_until: null, next_pass_at: null, busy: false, triggers: {} as never,
   reminders: [{
     id: "reminder-1", text: "Call mum", kind: "remind", thread: "main", status: "active",
