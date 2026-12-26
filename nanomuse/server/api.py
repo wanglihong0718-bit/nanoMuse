@@ -235,6 +235,21 @@ class ReminderBody(BaseModel):
     thread: str = ""
 
 
+class TaskBody(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    description: str = Field(default="", max_length=4000)
+    due_at: str = Field(default="", max_length=80)
+    priority: str = "normal"
+
+
+class TaskPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=4000)
+    due_at: str | None = Field(default=None, max_length=80)
+    priority: str | None = None
+    status: str | None = None
+
+
 class TriggerBody(BaseModel):
     kind: str = Field(pattern="^(mail|event|hook|device)$")
     text: str = Field(min_length=1, max_length=2000)
@@ -907,6 +922,45 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 raise HTTPException(404, "no such reminder")
             raise HTTPException(409, "already finished")
         return item.to_dict()
+
+    # ------------------------------------------------------------------ standalone tasks
+    @app.get("/api/tasks", dependencies=dep)
+    async def list_tasks(all: bool = False) -> list[dict[str, Any]]:
+        """List independent checklist tasks; these are not reminders or goal steps."""
+        return [item.to_dict() for item in svc.app.tasks.list(None if all else "open")]
+
+    @app.post("/api/tasks", dependencies=dep)
+    async def create_task(body: TaskBody) -> dict[str, Any]:
+        try:
+            item = svc.app.tasks.create(
+                body.title, description=body.description, due_at=body.due_at,
+                priority=body.priority,
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        svc.bus.publish({"kind": "tasks"})
+        return item.to_dict()
+
+    @app.patch("/api/tasks/{task_id}", dependencies=dep)
+    async def update_task(task_id: str, body: TaskPatch) -> dict[str, Any]:
+        changes = body.model_dump(exclude_unset=True)
+        if not changes:
+            raise HTTPException(400, "empty task update")
+        try:
+            item = svc.app.tasks.update(task_id, **changes)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if item is None:
+            raise HTTPException(404, "no such task")
+        svc.bus.publish({"kind": "tasks"})
+        return item.to_dict()
+
+    @app.delete("/api/tasks/{task_id}", dependencies=dep)
+    async def delete_task(task_id: str) -> dict[str, Any]:
+        if not svc.app.tasks.delete(task_id):
+            raise HTTPException(404, "no such task")
+        svc.bus.publish({"kind": "tasks"})
+        return {"ok": True}
 
     # ------------------------------------------------------------------ triggers
     @app.get("/api/triggers", dependencies=dep)
