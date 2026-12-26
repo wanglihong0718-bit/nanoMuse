@@ -2064,6 +2064,8 @@ const zhCN: Record<string, string> = {
   "The action failed.": "操作失败，请重试。"
   "Loading calendar…": "正在加载日历…",
   "Calendar information could not be loaded.": "日历信息暂时无法加载。",
+  "Add reminder": "添加提醒",
+  "Help me set a reminder. Ask me for the details and time you need.": "帮我设置一个提醒，请询问我需要补充的内容和时间。",
 };
 
 export default zhCN;
