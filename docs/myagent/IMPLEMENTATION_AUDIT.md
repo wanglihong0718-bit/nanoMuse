@@ -321,3 +321,28 @@ Added the first Android and iOS Today surfaces, reusing existing app-server APIs
 
 - Calendar feed failures are surfaced separately on Android, iOS and Web so a partially available calendar is not silently presented as a complete agenda.
 - Validation blocker: the current container cannot resolve `github.com` (a fresh shallow clone failed with DNS resolution error), so repository build/test commands cannot be run locally. The latest branch head has no recorded GitHub Actions `pull_request` or `push` workflow runs. Do not report these tests as passed.
+
+
+## Consolidated implementation update (2026-12-26)
+
+The earlier phase entries above are chronological snapshots. The following later work supersedes statements that Today or structured-memory editing was still missing at the time of those entries.
+
+### Current Personal Agent source implementation
+
+- **Navigation:** Android, iOS and Web now expose the Personal Agent destinations implemented so far: Chat, Today, Memory and Goals, with Web/Android/iOS task management available through Today. The original Feed, Ideas and Library capabilities remain separate rather than being relabelled.
+- **Structured memory:** Android, iOS and Web use the shared authenticated structured-memory API when paired. The native clients support category grouping, source/time metadata, add/edit/forget, tidy preview/apply and undo/history; the local Markdown memory-file manager remains a separate fallback/entry point.
+- **Standalone Tasks:** the server owns `tasks.db` and authenticated CRUD endpoints. Agent tools and all three clients support create, list, edit, complete, reopen and delete. Due date and priority are editable; due dates are metadata and do not schedule notifications.
+- **Reminders:** the existing ReminderStore, scheduler, delivery outbox, push notification path and Upcoming APIs remain the single owner for scheduled notifications and scheduled agent work. No duplicate scheduler/store has been introduced.
+- **Intent guidance:** task and reminder tool descriptions and the system prompt distinguish ordinary checklist tasks/deadlines from explicit reminders and scheduled work. Chinese and English examples are included. The acceptance matrix is `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
+- **Pairing/security:** mobile structured-memory and Today/Tasks requests use the dedicated app-server pairing credentials, not Cloud relay credentials. Android credential storage uses Android Keystore-backed encryption; iOS uses Keychain.
+- **Backups:** `tasks.db` is included in data export/restore paths.
+
+### Remaining release gates
+
+- Python tests have been added for memory, Tasks, task APIs, reminder storage/tools and server scheduling, but they have not been executed in this environment.
+- Web typecheck, unit tests and production build have not been executed.
+- Android Gradle build, JVM/instrumentation tests, emulator and physical-device validation have not been executed.
+- iOS Xcode build, XCTest, simulator and physical-device validation have not been executed.
+- Microphone/speech, notification permissions, background/resume behavior and timezone handling require real-device validation on each supported platform.
+- The current PR head has no GitHub Actions push or pull_request runs recorded. This does not establish a successful build.
+- The PR remains a Draft and must not be merged until the release gates above are completed.
