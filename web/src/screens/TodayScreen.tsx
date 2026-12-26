@@ -26,7 +26,7 @@ export function TodayScreen() {
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const results = await Promise.allSettled([api.calendar(1), api.upcoming(), api.tasks()]);
+    const results = await Promise.allSettled([api.calendar(1), api.upcoming(), api.tasks(true)]);
     if (results[0].status === "fulfilled") setCalendar(results[0].value);
     if (results[1].status === "fulfilled") setUpcoming(results[1].value);
     if (results[2].status === "fulfilled") setTasks(results[2].value);
@@ -132,7 +132,7 @@ export function TodayScreen() {
             <input aria-label={t("Add a task")} value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder={t("What needs to get done?")} className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-ink" />
             <button type="submit" disabled={!taskTitle.trim() || busyId === "new-task"} className="rounded-xl bg-ink px-3 py-2 text-sm font-medium text-ink-fg disabled:opacity-50"><Plus size={16} /></button>
           </form>
-          {tasks.length === 0 ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("No open tasks.")}</p> :
+          {tasks.length === 0 ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("No tasks yet.")}</p> :
             <div className="divide-y divide-border rounded-xl border border-border bg-surface">
               {tasks.map((task) => <article key={task.id} className="flex items-center gap-3 px-3 py-3">
                 <button type="button" aria-label={task.status === "done" ? t("Reopen task") : t("Complete task")} disabled={busyId === task.id} onClick={() => void toggleTask(task)} className="shrink-0 text-muted disabled:opacity-50">
