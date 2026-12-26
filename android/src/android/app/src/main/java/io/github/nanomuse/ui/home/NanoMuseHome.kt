@@ -569,6 +569,7 @@ fun NanoMuseHome(
                                     header = header,
                                     onConfigureServer = { navController.safeNavigate(Routes.APP_SERVER_CONNECTION) },
                                     onOpenGoals = { tab = HomeTab.GOALS },
+                                    onCreateReminder = { HomeBus.prefillComposer("帮我设置一个提醒，请先询问提醒内容和时间。") },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.FEED -> FeedTab(
