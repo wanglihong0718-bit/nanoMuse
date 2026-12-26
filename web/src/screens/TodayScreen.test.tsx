@@ -75,6 +75,7 @@ describe("TodayScreen", () => {
     expect(text).toContain("Dentist");
     expect(text).toContain("Call mum");
     expect(text).toContain("Asia/Shanghai");
+    expect(text.match(/Asia\\/Shanghai/g)).toHaveLength(2);
     expect(text).toContain("Learn English");
     expect(text).toContain("Practice speaking");
     expect(text).toContain("Reply to Alex");
