@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Clock3, Loader2, RefreshCw, Target } from "lucide-react";
+import { CalendarDays, Clock3, Loader2, Plus, RefreshCw, Target } from "lucide-react";
 import { api } from "../api";
 import type { CalendarData, UpcomingData } from "../types";
 import { useT } from "../i18n";
+import { useStore } from "../store";
 
 function displayTime(value: string | null | undefined): string {
   if (!value) return "";
@@ -12,6 +13,7 @@ function displayTime(value: string | null | undefined): string {
 
 export function TodayScreen() {
   const t = useT();
+  const { draft } = useStore();
   const [calendar, setCalendar] = useState<CalendarData | null>(null);
   const [upcoming, setUpcoming] = useState<UpcomingData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,9 +74,14 @@ export function TodayScreen() {
           <h1 className="text-lg font-semibold">{t("Today")}</h1>
           <p className="text-xs text-muted">{calendar?.today ?? new Date().toLocaleDateString()}</p>
         </div>
-        <button type="button" onClick={() => void refresh()} disabled={loading} aria-label={t("Refresh Today")} className="rounded-full p-2 text-muted hover:bg-surface-2 disabled:opacity-50">
-          {loading ? <Loader2 className="animate-spin" size={18} /> : <RefreshCw size={18} />}
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => draft(t("Help me set a reminder. Ask me for the details and time you need."))} className="flex items-center gap-1.5 rounded-full bg-ink px-3 py-2 text-xs font-medium text-ink-fg">
+            <Plus size={15} />{t("Add reminder")}
+          </button>
+          <button type="button" onClick={() => void refresh()} disabled={loading} aria-label={t("Refresh Today")} className="rounded-full p-2 text-muted hover:bg-surface-2 disabled:opacity-50">
+            {loading ? <Loader2 className="animate-spin" size={18} /> : <RefreshCw size={18} />}
+          </button>
+        </div>
       </header>
       {error && <p role="alert" className="mx-5 mb-3 rounded-xl bg-surface-2 px-3 py-2 text-sm text-danger">{error}</p>}
       {notice && <p role="status" className="mx-5 mb-3 text-sm text-muted">{notice}</p>}
