@@ -838,7 +838,14 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 store.update_step(goal_id, body.step_index, body.step_status, body.step_note)
             if any(
                 v is not None
-                for v in (body.title, body.description, body.category, body.due, body.check_in, body.timezone)
+                for v in (
+                    body.title,
+                    body.description,
+                    body.category,
+                    body.due,
+                    body.check_in,
+                    body.timezone,
+                )
             ):
                 store.update(
                     goal_id,
