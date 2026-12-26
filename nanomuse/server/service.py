@@ -3844,7 +3844,7 @@ class MuseService:
         ]
         check_ins = sorted(
             (
-                {"goal_id": g.id, "title": g.title, "at": g.next_check_in, "cadence": g.check_in}
+                {"goal_id": g.id, "title": g.title, "at": g.next_check_in, "cadence": g.check_in, "timezone": g.timezone or None}
                 for g in goals
                 if g.next_check_in
             ),
