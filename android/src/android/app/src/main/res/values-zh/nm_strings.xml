@@ -1641,6 +1641,9 @@
     <string name="nm_today_task_title">待办内容</string>
     <string name="nm_today_task_due_at">截止日期和时间（ISO 格式，可留空）</string>
     <string name="nm_today_task_priority">优先级</string>
+    <string name="nm_today_priority_low">低</string>
+    <string name="nm_today_priority_normal">普通</string>
+    <string name="nm_today_priority_high">高</string>
     <string name="nm_today_save_task">保存</string>
     <string name="nm_today_no_tasks">还没有待办事项。</string>
 </resources>
