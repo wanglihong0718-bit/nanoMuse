@@ -1,0 +1,94 @@
+# Personal Agent — Today & Tasks Contract
+
+Status: product/API contract; native and Web Today surfaces are not implemented yet.
+Last reviewed: 2026-12-26.
+
+## Product intent
+
+Today is the user's daily action center. It answers three questions:
+
+1. What is happening today?
+2. What needs my attention next?
+3. What have I asked Personal Agent to remind me about or do?
+
+Today is a distinct destination. **Feed is an activity/content stream, not Today.**
+**Goals remain long-horizon outcomes and are not renamed Tasks.**
+
+## Data ownership (reuse before creating)
+
+The first implementation must aggregate existing sources rather than introduce a second scheduler or duplicate store.
+
+| Source | Existing owner | Use in Today | Mutability |
+|---|---|---|---|
+| Calendar events | calendar connector / `/api/calendar` | Today's and upcoming events | Read-only in Personal Agent |
+| One-off reminders | `ReminderStore` / `/api/reminders` | Time-based things the user asked to be reminded about | Existing create, fire, cancel |
+| Repeating routines | `ReminderStore` / `/api/reminders` (`repeat` set) | Recurring agent work or reminders | Existing create, fire, cancel |
+| Goal next steps | `GoalStore` / `/api/upcoming` | Next action for an active long-term goal | Managed by Goals |
+| Goal check-ins | `GoalStore` / `/api/upcoming` | Scheduled progress check-ins | Managed by Goals |
+| Agent follow-ups | `MuseService` / `/api/upcoming` | Questions or decisions waiting for the user | Managed by existing follow-up flow |
+| Event/mail/device triggers | trigger store / `/api/upcoming` | Contextual upcoming triggers | Managed by existing trigger flow |
+
+Do not copy these records into a new Today database. Keep their source IDs so actions route back to the owning API.
+
+## Existing server contract
+
+All endpoints below require `Authorization: Bearer <server token>`.
+
+- `GET /api/calendar?days=2`: calendar view; optionally `refresh=1`.
+- `GET /api/reminders`: active reminders and routines, ordered by next occurrence.
+- `GET /api/reminders?all=1`: active and recently finished reminders.
+- `POST /api/reminders`: create with `{text, at, repeat, kind, thread}`; one-off uses `at`, repeating uses `repeat`.
+- `POST /api/reminders/{id}/fire`: deliver the reminder/routine to the agent now; this is **not** a user-completed checkbox.
+- `DELETE /api/reminders/{id}`: cancel an active reminder/routine.
+- `GET /api/upcoming`: goal queue, check-ins, reminders, triggers, follow-ups, quiet hours and next scheduler wake.
+
+The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `next_at`, `repeat`, `created_at`, `last_fired_at`, and `fired`. Its kinds are `remind` and `task`; the latter is the existing agent-executed routine path, not a general-purpose checklist task.
+
+## First UI release
+
+### Today overview
+
+- Date header and refresh action.
+- Agenda grouped into Today / Later, with local-time display.
+- Calendar events shown as read-only context.
+- Reminder and routine cards show next time, repeat cadence and active/done state.
+- Goal queue and check-ins shown as compact links into Goals.
+- Follow-ups shown as pending attention, not mixed into calendar events.
+- Empty, loading, disconnected, invalid-token and partial-source states.
+- If the app server is not paired, explain that Today needs a paired Personal Agent server and link to the existing pairing settings. Do not silently display an empty agenda.
+
+### Actions
+
+- Open an item in its owning feature or chat.
+- Fire a reminder/routine only after explicit user action.
+- Cancel only after confirmation.
+- Create a reminder/routine through the existing chat flow in the first release.
+- Do not show a generic “mark task complete” control for reminders: the current fire endpoint hands work to the agent and is not equivalent to completion.
+
+### Explicitly deferred
+
+- A separate checklist-task entity with complete/reopen/edit operations.
+- Two-way calendar event editing.
+- Cross-source automatic task extraction.
+- Autonomous actions without a user-visible trigger, approval boundary or audit trail.
+
+## Native and Web integration rules
+
+- Phone App is the primary experience; Web is a companion.
+- Android and iOS must use the paired Python app-server URL and bearer token, not the Cloud relay URL/provider key.
+- Reuse the existing secure pairing store/Keychain and authenticated API conventions.
+- Keep network I/O off the UI thread; never log or display the bearer token.
+- Do not add a second reminder scheduler or local-only shadow copy.
+- Preserve source identity and route actions to the source API.
+- Use explicit refresh and a clear offline state; do not claim background sync unless implemented and tested.
+
+## Acceptance criteria
+
+1. A paired client can load Today without exposing credentials.
+2. Calendar, reminders/routines, goals/check-ins and follow-ups remain distinguishable.
+3. Times are displayed in the device's local timezone; server ISO timestamps are parsed with offsets.
+4. Refresh and source failures do not crash the screen; partial data is labelled.
+5. Fire/cancel actions call only their existing source endpoints and update the view after success.
+6. An unpaired client offers the existing server-pairing route instead of a misleading blank state.
+7. Tests cover parsing, auth headers, error mapping, refresh, fire and cancel.
+8. Android, iOS and Web changes are build/typecheck/test verified before the feature is called complete.
