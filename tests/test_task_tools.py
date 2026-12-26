@@ -71,6 +71,8 @@ def test_task_and_reminder_tools_describe_distinct_intents(tmp_path: Path) -> No
     assert "plain checklist item" in reminders.description
     assert "ask one concise question" in reminders.description
     assert "deadline" in tasks.description
+    assert "周五前提交报告" in tasks.description
+    assert "周五上午提醒我提交报告" in reminders.description
 
     tasks.store.close()
     reminders.store.close()
