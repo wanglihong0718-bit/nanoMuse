@@ -8,6 +8,7 @@ final class AppServerTodayTests: XCTestCase {
         {
           "date": "2026-12-26",
           "calendar_configured": true,
+          "calendar_errors": [],
           "events": [
             {
               "uid": "event-1",
