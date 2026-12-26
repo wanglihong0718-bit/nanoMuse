@@ -88,6 +88,7 @@ export function TodayScreen() {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-24">
         <section className="mb-5">
           <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold"><CalendarDays size={16} />{t("Calendar")}</h2>
+          {calendar?.feeds.filter((feed) => feed.error).map((feed) => <p key={feed.name} role="status" className="mb-2 rounded-xl bg-surface-2 p-3 text-xs text-danger">{feed.name}: {feed.error}</p>)}
           {!calendar ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{loading ? t("Loading calendar…") : t("Calendar information could not be loaded.")}</p> : !calendar.configured ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("No calendar is connected to this server.")}</p> :
             events.length === 0 ? <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("Nothing on your calendar today.")}</p> :
             <div className="divide-y divide-border rounded-xl border border-border bg-surface">
