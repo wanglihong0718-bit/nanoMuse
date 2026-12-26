@@ -71,6 +71,7 @@ class Reminders(BaseTool):
     risk: RiskLevel = RiskLevel.SAFE
     store: ReminderStore
     thread_of: Callable[[], str] = lambda: "main"
+    timezone_of: Callable[[], str] = lambda: ""
     on_change: Callable[[], None] | None = None
 
     def assess(self, args: dict[str, Any]) -> CallAssessment:
@@ -111,7 +112,7 @@ class Reminders(BaseTool):
                     repeat=repeat or "",
                     kind=kind or "remind",
                     thread=self.thread_of(),
-                    timezone=timezone or "",
+                    timezone=timezone or self.timezone_of() or "",
                 )
                 self._changed()
                 verb = "Routine set" if item.repeating else "Reminder set"
