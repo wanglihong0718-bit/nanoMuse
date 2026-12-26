@@ -115,6 +115,7 @@ private fun ConnectedTodayTab(
     var notice by remember { mutableStateOf<String?>(null) }
     var taskDraft by remember { mutableStateOf("") }
     var pendingEditTask by remember { mutableStateOf<io.github.nanomuse.server.TodayTask?>(null) }
+    var pendingDeleteTask by remember { mutableStateOf<io.github.nanomuse.server.TodayTask?>(null) }
     var taskEditDraft by remember { mutableStateOf("") }
 
     suspend fun refresh() {
@@ -213,6 +214,9 @@ private fun ConnectedTodayTab(
                                     pendingEditTask = task
                                     taskEditDraft = task.title
                                 }) { Text(stringResource(R.string.nm_today_edit_task)) }
+                                TextButton(onClick = { pendingDeleteTask = task }) {
+                                    Text(stringResource(R.string.nm_today_delete_task))
+                                }
                             }
                         }
                     }
@@ -370,6 +374,33 @@ private fun ConnectedTodayTab(
                         }
                     },
                 ) { Text(stringResource(R.string.nm_today_save_task)) }
+            },
+        )
+    }
+
+    val deletingTask = pendingDeleteTask
+    if (deletingTask != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteTask = null },
+            title = { Text(stringResource(R.string.nm_today_delete_task_title)) },
+            text = { Text(deletingTask.title) },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteTask = null }) {
+                    Text(stringResource(R.string.nm_today_cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingDeleteTask = null
+                        scope.launch {
+                            when (client.deleteTask(credentials.baseUrl, credentials.token, deletingTask.id)) {
+                                is AppServerTodayResult.Success -> refresh()
+                                is AppServerTodayResult.Failure -> error = context.getString(R.string.nm_today_action_error)
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.nm_today_delete_task)) }
             },
         )
     }
