@@ -22,6 +22,7 @@ class TaskDueDateFormattingTest {
         val parsed = parseTaskDueAt("2026-12-31", zone)
         assertNotNull(parsed)
         assertEquals(9, parsed!!.hour)
+        assertEquals("2026-12-31 09:00", taskDueAtLabel("2026-12-31", zone))
         assertEquals("2026-12-31T09:30:00+08:00", taskDueAtISO8601(
             LocalDate.of(2026, 12, 31),
             LocalTime.of(9, 30),
