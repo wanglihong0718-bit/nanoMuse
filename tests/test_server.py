@@ -9,6 +9,7 @@ import threading
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -1087,12 +1088,14 @@ def test_signed_links_open_one_file_for_a_while(server, settings: Settings):
 
 # ----------------------------------------------------------------------------- side chats
 def test_side_chats_are_isolated(server):
-    client, _, llm = server
+    client, service, llm = server
     t = client.post("/api/threads", json={"title": "Trip"}).json()
     assert t["title"] == "Trip"
+    assert client.post(f"/api/threads/{t['id']}/send", json={"text": "bad timezone", "timezone": "Mars/Olympus"}).status_code == 400
     llm.script.append(LLMResponse(content="side reply"))
-    client.post(f"/api/threads/{t['id']}/send", json={"text": "side question"})
+    client.post(f"/api/threads/{t['id']}/send", json={"text": "side question", "timezone": "Asia/Shanghai"})
     wait_for(lambda: events_of(client, t["id"], "assistant"))
+    assert service.threads[t["id"]].agent.user_timezone == "Asia/Shanghai"
     assert events_of(client, "main") == []
     assert (
         client.patch(f"/api/threads/{t['id']}", json={"title": "Kyoto trip"}).json()["title"]
@@ -2476,7 +2479,7 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     side = client.post("/api/threads", json={"title": "Errands"}).json()
 
     # the agent sets one from a side chat: the tool binds it to that chat
-    soon = (datetime.now().astimezone() + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+    soon = (datetime.now(ZoneInfo("Asia/Shanghai")) + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
     llm.script.extend(
         [
             LLMResponse(
@@ -2486,10 +2489,11 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
             LLMResponse(content="Done — I'll remind you at six."),
         ]
     )
-    client.post(f"/api/threads/{side['id']}/send", json={"text": "remind me at six to call mum"})
+    client.post(f"/api/threads/{side['id']}/send", json={"text": "remind me at six to call mum", "timezone": "Asia/Shanghai"})
     wait_idle(service, side["id"])
     items = client.get("/api/reminders").json()
     assert len(items) == 1 and items[0]["thread"] == side["id"] and items[0]["kind"] == "remind"
+    assert items[0]["timezone"] == "Asia/Shanghai"
     assert items[0]["status"] == "active" and items[0]["repeat"] == ""
     upcoming = client.get("/api/upcoming").json()
     assert [r["id"] for r in upcoming["reminders"]] == [items[0]["id"]]
