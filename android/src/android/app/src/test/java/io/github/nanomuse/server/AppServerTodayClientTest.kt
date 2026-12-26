@@ -23,6 +23,7 @@ class AppServerTodayClientTest {
                     """{"reminders":[{"id":"r-1","text":"Call mum","kind":"remind","status":"active","next_at":"2026-12-26T12:00:00+08:00","repeat":"","fired":0}],"queue":[{"goal_id":"g-1","title":"Learn English","category":"learning","due":"2026-12-31","overdue":false,"next_step":"Practice speaking","progress":{"done":1,"total":4}}],"check_ins":[{"goal_id":"g-1","title":"Learn English","at":"2026-12-26T18:00:00+08:00","cadence":"daily 18:00"}],"followups":[{"id":"fu-1","kind":"goal","goal_id":"g-1","title":"Learn English","due":"2026-12-26","days_until":0,"next_step":"Practice speaking"}],"waiting_followup":{"kind":"waiting","id":"wait-1","subject":"Reply to Alex","quote":"Can you confirm?","sender":"Alex","due":"2026-12-26","time":"15:00","correction":"Need to reply"}}""",
                 ),
             )
+            server.enqueue(MockResponse().setBody("""[{"id":"task-1","title":"Buy groceries","description":"","status":"open","priority":"normal","due_at":null}]"""))
             server.start()
 
             val result = AppServerTodayClient().load(server.url("/").toString().trimEnd('/'), "test-token")
@@ -32,6 +33,8 @@ class AppServerTodayClientTest {
             assertTrue(snapshot.calendarConfigured)
             assertEquals("Work: expired", snapshot.calendarErrors.single())
             assertEquals("Dentist", snapshot.events.single().title)
+            assertEquals("task-1", snapshot.tasks.single().id)
+            assertEquals("Buy groceries", snapshot.tasks.single().title)
             assertEquals("r-1", snapshot.reminders.single().id)
             assertEquals("Call mum", snapshot.reminders.single().text)
             assertEquals("Practice speaking", snapshot.goals.single().nextStep)
@@ -50,6 +53,9 @@ class AppServerTodayClientTest {
             assertEquals("Bearer test-token", calendar.getHeader("Authorization"))
             val upcoming = server.takeRequest()
             assertEquals("/api/upcoming", upcoming.path)
+            val tasks = server.takeRequest()
+            assertEquals("/api/tasks?all=1", tasks.path)
+            assertEquals("Bearer test-token", tasks.getHeader("Authorization"))
         }
     }
 
@@ -84,6 +90,50 @@ class AppServerTodayClientTest {
             val cancelRequest = server.takeRequest()
             assertEquals("DELETE", cancelRequest.method)
             assertEquals("/api/reminders/r-1", cancelRequest.path)
+        }
+    }
+
+    @Test
+    fun standaloneTaskActionsUseSharedAuthenticatedEndpoints() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            val client = AppServerTodayClient()
+            val baseUrl = server.url("/").toString().trimEnd('/')
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"task-1","title":"Buy groceries","description":"","status":"open","priority":"normal","due_at":null}"""))
+            val created = client.createTask(baseUrl, "test-token", "Buy groceries")
+            assertTrue(created is AppServerTodayResult.Success)
+            server.takeRequest()
+            server.takeRequest()
+            val createRequest = server.takeRequest()
+            assertEquals("POST", createRequest.method)
+            assertEquals("/api/tasks", createRequest.path)
+            assertTrue(createRequest.body.readUtf8().contains("Buy groceries"))
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"task-1","title":"Buy groceries","description":"","status":"done","priority":"normal","due_at":null}"""))
+            val completed = client.setTaskStatus(baseUrl, "test-token", "task-1", "done")
+            assertTrue(completed is AppServerTodayResult.Success)
+            server.takeRequest()
+            server.takeRequest()
+            val patchRequest = server.takeRequest()
+            assertEquals("PATCH", patchRequest.method)
+            assertEquals("/api/tasks/task-1", patchRequest.path)
+            assertTrue(patchRequest.body.readUtf8().contains("\"status\":\"done\""))
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+            val deleted = client.deleteTask(baseUrl, "test-token", "task-1")
+            assertTrue(deleted is AppServerTodayResult.Success)
+            server.takeRequest()
+            server.takeRequest()
+            val deleteRequest = server.takeRequest()
+            assertEquals("DELETE", deleteRequest.method)
+            assertEquals("/api/tasks/task-1", deleteRequest.path)
         }
     }
 
