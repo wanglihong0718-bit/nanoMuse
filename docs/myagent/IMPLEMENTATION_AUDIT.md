@@ -285,3 +285,16 @@ A first native Memory destination has been added to the Android home navigation,
 - Added Python API contract tests for edit validation, canonical response fields, rewrite history, and undo. Added Android request tests for create/edit/tidy, an iOS tidy-report decoding test, and a Web screen test for editing while preserving an unknown category.
 
 **Validation status:** Source, tests, and documentation were committed and read back from the feature branch. Python pytest, Android Gradle tests/build, Web typecheck/tests/build, and Xcode/XCTest/simulator/device validation have not been executed in this environment. Do not treat these changes as runtime-verified.
+
+## Product contract: Today and Tasks (2026-12-26)
+
+Added `docs/myagent/TODAY_TASKS_CONTRACT.md` before implementing the next screen. It records the current backend ownership and prevents a second scheduler/store from being introduced.
+
+- Today is a distinct daily action center; Feed remains an activity/content stream.
+- Goals remain long-horizon outcomes; they are not relabelled as Tasks.
+- Existing sources to aggregate: calendar, ReminderStore reminders/routines, goal next steps/check-ins, follow-ups and triggers.
+- Existing `POST /api/reminders/{id}/fire` hands work to the agent; it is not a user-completed checkbox. The first Today UI must not present it as “complete task”.
+- Calendar is read-only in this first release. Reminder/routine creation continues through the existing chat flow; Today can show, refresh, fire and cancel existing items.
+- The Today UI is not yet implemented on Android, iOS or Web. The contract explicitly defers a separate checklist-task entity and two-way calendar editing.
+- Implementation must use the paired Python app-server URL/token, not the Cloud relay credentials; unpaired state must link to the existing pairing setup.
+
