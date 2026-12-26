@@ -11,6 +11,7 @@ struct NanoMuseTodayRoom: View {
     @State private var errorMessage: String?
     @State private var notice: String?
     @State private var pendingCancel: AppServerTodayReminder?
+    @State private var taskDraft = ""
     private let client = AppServerTodayClient()
 
     var body: some View {
@@ -133,6 +134,61 @@ struct NanoMuseTodayRoom: View {
                             }
                         }
                         .padding(.vertical, 3)
+                    }
+                }
+            }
+
+            Section(AppLocalized("Tasks")) {
+                HStack {
+                    TextField(AppLocalized("What needs to get done?"), text: $taskDraft)
+                        .textFieldStyle(.roundedBorder)
+                    Button {
+                        let title = taskDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !title.isEmpty else { return }
+                        Task {
+                            do {
+                                try await client.createTask(title: title, credentials: credentials)
+                                taskDraft = ""
+                                await refresh(credentials)
+                            } catch { errorMessage = todayError(error) }
+                        }
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                    }
+                    .disabled(taskDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                let tasks = snapshot?.tasks ?? []
+                if tasks.isEmpty {
+                    Text(AppLocalized("No tasks yet."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    ForEach(tasks) { item in
+                        HStack(spacing: 10) {
+                            Button {
+                                Task {
+                                    do {
+                                        try await client.setTaskStatus(
+                                            id: item.id,
+                                            status: item.status == "done" ? "open" : "done",
+                                            credentials: credentials
+                                        )
+                                        await refresh(credentials)
+                                    } catch { errorMessage = todayError(error) }
+                                }
+                            } label: {
+                                Image(systemName: item.status == "done" ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(item.status == "done" ? NanoMuseTones.action : .secondary)
+                            }
+                            .buttonStyle(.plain)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.title)
+                                    .strikethrough(item.status == "done")
+                                    .foregroundStyle(item.status == "done" ? .secondary : .primary)
+                                if !item.description.isEmpty {
+                                    Text(item.description).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
                     }
                 }
             }
