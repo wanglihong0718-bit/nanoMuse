@@ -437,10 +437,10 @@ class MuseAgent:
             else:
                 local_now = datetime.now(user_zone)
                 extra += (
-                    f"\\n## User timezone\\nThe user's current IANA timezone is {self.user_timezone}. "
+                    f"\n## User timezone\nThe user's current IANA timezone is {self.user_timezone}. "
                     f"The local date and time is {local_now.strftime('%Y-%m-%d %H:%M (%A, UTC%z)')}. "
                     "Resolve relative dates and times in this timezone. For recurring reminders, "
-                    "pass this exact IANA timezone to the reminders tool.\\n"
+                    "pass this exact IANA timezone to the reminders tool.\n"
                 )
         addendum = (self.prompt_addendum() if self.prompt_addendum is not None else "").strip()
         if addendum:
