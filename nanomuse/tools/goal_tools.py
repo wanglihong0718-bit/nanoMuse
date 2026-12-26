@@ -136,7 +136,8 @@ class Goals(BaseTool):
                 schedule_timezone = timezone or self.timezone_of() or ""
                 if check_in and not schedule_timezone:
                     return ToolResult.fail(
-                        "the user's timezone is unknown; ask which timezone to use before scheduling a goal check-in"
+                        "The user's timezone is unknown. Ask which timezone to use "
+                        "before scheduling a goal check-in."
                     )
                 goal = self.store.create(
                     title,
