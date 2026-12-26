@@ -2623,7 +2623,6 @@ def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
     assert updated["status"] == "done" and updated["completed_at"]
 
 
-
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
     the pass's — including the user's own bubble, which then landed in the Feed under
