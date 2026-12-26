@@ -99,11 +99,12 @@ class AppServerMemoryClientTest {
     @Test
     fun addAndUpdateSendStructuredMemoryBodies() = runBlocking {
         MockWebServer().use { server ->
-            repeat(6) {
-                server.enqueue(MockResponse().setBody(if (it % 3 == 0) """{"ok":true,"auth":true}""" else """{"ok":true}"""))
-            }
             val item = """{"id":"m-1","content":"Prefers tea","category":"preference","created_at":"2026-12-26T08:00:00Z","source":"user","updated_at":""}"""
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(MockResponse().setBody(item))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(MockResponse().setBody(item.replace("Prefers tea", "Prefers green tea").replace("\"updated_at\":\"\"", "\"updated_at\":\"2026-12-26T09:00:00Z\"")))
             server.start()
             val client = AppServerMemoryClient()
@@ -130,11 +131,12 @@ class AppServerMemoryClientTest {
     @Test
     fun tidyPreviewAndApplyUseDistinctEndpointsAndParseCounts() = runBlocking {
         MockWebServer().use { server ->
-            repeat(6) {
-                server.enqueue(MockResponse().setBody(if (it % 3 == 0) """{"ok":true,"auth":true}""" else """{"ok":true}"""))
-            }
             val report = """{"considered":4,"changed":1,"merged":[{"id":"c-1"}],"dropped":[],"skipped":[],"planned":[{"op":"merge","before":["A","B"],"content":"A and B","reason":"duplicates"}],"lines":["merged duplicates"]}"""
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(MockResponse().setBody(report))
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(MockResponse().setBody(report))
             server.start()
             val client = AppServerMemoryClient()
