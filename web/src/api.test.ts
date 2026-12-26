@@ -30,6 +30,19 @@ function stubWindow(location: { protocol: string; host: string }) {
 describe("chat send timezone", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("adds the browser timezone to direct reminder creation", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.createReminder({ text: "Daily briefing", repeat: "daily 08:00" });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
   it("includes the browser IANA timezone in the REST request", async () => {
     stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
     const fetchMock = vi.fn().mockResolvedValue(
