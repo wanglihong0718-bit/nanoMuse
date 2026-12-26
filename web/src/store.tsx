@@ -103,6 +103,7 @@ export interface AppState {
   goals: Goal[];
   settings: SettingsView | null;
   goalsVersion: number;
+  tasksVersion: number;
   memoryVersion: number;
   /** Bumped when a reminder or routine is set, fires or is cancelled. */
   remindersVersion: number;
@@ -230,6 +231,7 @@ const initial: AppState = {
   goals: [],
   settings: null,
   goalsVersion: 0,
+  tasksVersion: 0,
   memoryVersion: 0,
   remindersVersion: 0,
   calendarVersion: 0,
@@ -530,6 +532,8 @@ function applyWs(state: AppState, msg: WsMessage): AppState {
     }
     case "goals":
       return { ...state, goalsVersion: state.goalsVersion + 1 };
+    case "tasks":
+      return { ...state, tasksVersion: state.tasksVersion + 1 };
     case "memory":
       return { ...state, memoryVersion: state.memoryVersion + 1 };
     case "reminders":
