@@ -253,6 +253,10 @@ struct NanoMuseTodayRoom: View {
                                 if !item.description.isEmpty {
                                     Text(item.description).font(.caption).foregroundStyle(.secondary)
                                 }
+                                if let dueAt = item.dueAt, !dueAt.isEmpty {
+                                    Text(todayTaskLabel("Due") + ": " + dueAt).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Text(todayTaskLabel("Priority") + ": " + todayTaskLabel(item.priority)).font(.caption).foregroundStyle(.secondary)
                             }
                             Button {
                                 taskEditDraft = item.title
@@ -421,6 +425,10 @@ private func todayTaskLabel(_ english: String) -> String {
         case "Low": return "低"
         case "Normal": return "普通"
         case "High": return "高"
+        case "Due": return "截止"
+        case "low": return "低"
+        case "normal": return "普通"
+        case "high": return "高"
         default: break
         }
     }
