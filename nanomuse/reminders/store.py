@@ -57,7 +57,11 @@ def parse_when(value: str, timezone: str = "") -> datetime | None:
         parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo else (parsed.replace(tzinfo=ZoneInfo(timezone)) if timezone else parsed.astimezone())
+    if parsed.tzinfo:
+        return parsed
+    if timezone:
+        return parsed.replace(tzinfo=ZoneInfo(timezone))
+    return parsed.astimezone()
 
 
 @dataclass
@@ -168,7 +172,8 @@ class ReminderStore:
                     f"unknown cadence {repeat!r}; use 'daily 08:00', 'weekdays 07:30', "
                     "'weekly mon 09:00' or 'monthly 1 09:00'"
                 )
-            first = next_check_in(repeat, after=datetime.now(zone) if zone else datetime.now().astimezone())
+            schedule_now = datetime.now(zone) if zone else datetime.now().astimezone()
+            first = next_check_in(repeat, after=schedule_now)
             if first is None:  # pragma: no cover - the grammar always yields a next time
                 raise ValueError("could not compute the first occurrence")
         else:
@@ -184,7 +189,10 @@ class ReminderStore:
         self._conn.execute(
             "INSERT INTO reminders (id,text,kind,thread,status,next_at,repeat,timezone,created_at,"
             "last_fired_at,fired) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (rid, text, kind, thread or "main", "active", _iso(first), repeat, timezone, _iso(_now()), "", 0),
+            (
+                rid, text, kind, thread or "main", "active", _iso(first), repeat,
+                timezone, _iso(_now()), "", 0,
+            ),
         )
         self._conn.commit()
         return self.get(rid)  # type: ignore[return-value]
