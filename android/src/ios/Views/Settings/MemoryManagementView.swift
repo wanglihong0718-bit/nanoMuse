@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-struct MemoryManagementView: View {
+private struct LocalMemoryFilesView: View {
     @State private var memoryFiles: [MemoryFileItem] = []
     @State private var forceSyncToast: String?
     @AppStorage("cloudSync.v2.enabled") private var iCloudSyncEnabled: Bool = false
@@ -180,6 +180,405 @@ struct MemoryManagementView: View {
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd HH:mm"
         return fmt.string(from: date)
+    }
+}
+
+// MARK: - Personal Agent structured memory
+
+/// Uses the Python app server's structured-memory contract when paired.
+/// The existing Markdown file manager remains available as a separate screen.
+struct MemoryManagementView: View {
+    @State private var credentials = AppServerCredentialStore.load()
+    @State private var memories: [AppServerMemoryItem] = []
+    @State private var history: [AppServerMemoryChange] = []
+    @State private var showingHistory = false
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+    @State private var pendingForget: AppServerMemoryItem?
+    @State private var showForgetConfirmation = false
+
+    private let client = AppServerMemoryClient()
+
+    private var groupedMemories: [(key: String, values: [AppServerMemoryItem])] {
+        let groups = Dictionary(grouping: memories, by: { $0.category.isEmpty ? "general" : $0.category })
+        return groups.keys.sorted().map { key in
+            (key, (groups[key] ?? []).sorted { $0.createdAt > $1.createdAt })
+        }
+    }
+
+    var body: some View {
+        Group {
+            if let credentials {
+                structuredMemoryList(credentials: credentials)
+            } else {
+                pairingRequiredList
+            }
+        }
+        .navigationTitle("Memory")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            credentials = AppServerCredentialStore.load()
+            if let credentials { load(credentials) }
+        }
+        .alert("Forget this memory?", isPresented: $showForgetConfirmation) {
+            Button("Cancel", role: .cancel) { pendingForget = nil }
+            Button("Forget", role: .destructive) {
+                if let item = pendingForget, let credentials {
+                    forget(item, credentials: credentials)
+                }
+                pendingForget = nil
+            }
+        } message: {
+            Text(pendingForget?.content ?? "This memory will be removed from the structured memory store.")
+        }
+    }
+
+    private var pairingRequiredList: some View {
+        List {
+            Section {
+                Text("Connect Personal Agent to your Python app server to view and manage structured memories.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                NavigationLink {
+                    AppServerPairingView {
+                        credentials = AppServerCredentialStore.load()
+                        if let credentials { load(credentials) }
+                    }
+                } label: {
+                    Label("Connect app server", systemImage: "network")
+                }
+            }
+            Section("Local Markdown files") {
+                NavigationLink {
+                    LocalMemoryFilesView()
+                } label: {
+                    Label("Manage local memory files", systemImage: "doc.text")
+                }
+                Text("These files are separate from structured memories stored on the app server.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func structuredMemoryList(credentials: AppServerCredentials) -> some View {
+        List {
+            Section {
+                Picker("View", selection: $showingHistory) {
+                    Text("Memories").tag(false)
+                    Text("Change history").tag(true)
+                }
+                .pickerStyle(.segmented)
+                NavigationLink {
+                    AppServerPairingView {
+                        self.credentials = AppServerCredentialStore.load()
+                        if let updated = self.credentials { load(updated) }
+                        else { memories = []; history = [] }
+                    }
+                } label: {
+                    Label("App server connection", systemImage: "server.rack")
+                }
+            }
+
+            if let errorMessage {
+                Section {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if showingHistory {
+                if history.isEmpty && !isLoading {
+                    ContentUnavailableView("No changes yet", systemImage: "clock.arrow.circlepath")
+                } else {
+                    Section("Recent changes") {
+                        ForEach(history) { change in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(change.action.capitalized)
+                                        .font(.body.weight(.medium))
+                                    Spacer()
+                                    Text(change.at)
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                if !change.reason.isEmpty {
+                                    Text(change.reason)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                if !change.restored {
+                                    Button {
+                                        restore(change, credentials: credentials)
+                                    } label: {
+                                        Label("Undo", systemImage: "arrow.uturn.backward")
+                                    }
+                                    .font(.footnote.weight(.medium))
+                                } else {
+                                    Text("Restored")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+            } else {
+                if memories.isEmpty && !isLoading {
+                    ContentUnavailableView("No structured memories", systemImage: "brain")
+                } else {
+                    ForEach(groupedMemories, id: \.key) { group in
+                        Section(categoryTitle(group.key)) {
+                            ForEach(group.values) { item in
+                                VStack(alignment: .leading, spacing: 7) {
+                                    Text(item.content)
+                                        .font(.body)
+                                        .textSelection(.enabled)
+                                    HStack(spacing: 8) {
+                                        if !item.source.isEmpty {
+                                            Label(item.source, systemImage: "tray")
+                                        }
+                                        if !item.createdAt.isEmpty {
+                                            Text(item.createdAt)
+                                        }
+                                        if !item.updatedAt.isEmpty {
+                                            Text("Updated \(item.updatedAt)")
+                                        }
+                                    }
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 4)
+                                .swipeActions(edge: .trailing) {
+                                    Button(role: .destructive) {
+                                        pendingForget = item
+                                        showForgetConfirmation = true
+                                    } label: {
+                                        Label("Forget", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Section("Local Markdown files") {
+                NavigationLink {
+                    LocalMemoryFilesView()
+                } label: {
+                    Label("Manage local memory files", systemImage: "doc.text")
+                }
+            }
+        }
+        .overlay {
+            if isLoading { ProgressView() }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    load(credentials)
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .disabled(isLoading)
+                .accessibilityLabel("Refresh memory")
+            }
+        }
+        .refreshable { await refresh(credentials) }
+    }
+
+    private func categoryTitle(_ key: String) -> String {
+        switch key {
+        case "profile": return "Profile"
+        case "preference": return "Preferences"
+        case "people": return "People"
+        case "routine": return "Routines"
+        case "constraint": return "Constraints"
+        case "general": return "General"
+        case "approval_feedback": return "Approval feedback"
+        default: return key.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+
+    private func load(_ credentials: AppServerCredentials) {
+        Task { await refresh(credentials) }
+    }
+
+    @MainActor
+    private func refresh(_ credentials: AppServerCredentials) async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            async let items = client.list(credentials: credentials)
+            async let changes = client.changes(credentials: credentials, limit: 30)
+            memories = try await items
+            history = try await changes
+            errorMessage = nil
+        } catch {
+            errorMessage = memoryErrorText(error)
+        }
+    }
+
+    private func forget(_ item: AppServerMemoryItem, credentials: AppServerCredentials) {
+        Task {
+            do {
+                try await client.forget(id: item.id, credentials: credentials)
+                await refresh(credentials)
+                showingHistory = true
+            } catch {
+                errorMessage = memoryErrorText(error)
+            }
+        }
+    }
+
+    private func restore(_ change: AppServerMemoryChange, credentials: AppServerCredentials) {
+        Task {
+            do {
+                try await client.restore(id: change.id, credentials: credentials)
+                await refresh(credentials)
+            } catch {
+                errorMessage = memoryErrorText(error)
+            }
+        }
+    }
+
+    private func memoryErrorText(_ error: Error) -> String {
+        if let error = error as? AppServerMemoryClientError {
+            switch error {
+            case .unauthorized: return "The app-server token is no longer valid. Pair again in Settings."
+            case .connection: return "Could not reach the app server. Check the network and server status."
+            case .server: return "The app server could not complete the request."
+            case .invalidResponse: return "The app server returned an unexpected response."
+            }
+        }
+        if let error = error as? AppServerConnectionError {
+            switch error {
+            case .invalidToken: return "The app-server token is invalid."
+            case .authenticationDisabled: return "Authentication must be enabled on the app server."
+            case .insecureRemoteURL: return "Use HTTPS when connecting outside a trusted private network."
+            case .invalidURL: return "The app-server address is invalid."
+            default: return "Could not verify the app-server connection."
+            }
+        }
+        return "Something went wrong while loading memory."
+    }
+}
+
+// MARK: - App-server pairing
+
+struct AppServerPairingView: View {
+    var onChanged: (() -> Void)? = nil
+
+    @State private var baseURL = ""
+    @State private var token = ""
+    @State private var isChecking = false
+    @State private var statusMessage: String?
+    @State private var isConnected = false
+    @State private var hasSavedPairing = false
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Server address", text: $baseURL)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+                    .autocorrectionDisabled()
+                SecureField("Bearer token", text: $token)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                if hasSavedPairing {
+                    Label("A server is already paired. Enter the token again to replace it.", systemImage: "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Python app server")
+            } footer: {
+                Text("Use the address shown by nanomuse serve. The server token is different from your nanoMuse Cloud key. HTTP is allowed only on a trusted private network; use HTTPS for remote access.")
+            }
+
+            Section {
+                Button {
+                    verifyAndSave()
+                } label: {
+                    HStack {
+                        if isChecking { ProgressView() }
+                        Text(isChecking ? "Checking…" : "Verify and save")
+                    }
+                }
+                .disabled(isChecking || baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || token.isEmpty)
+
+                if hasSavedPairing {
+                    Button("Disconnect app server", role: .destructive) {
+                        if AppServerCredentialStore.clear() {
+                            hasSavedPairing = false
+                            isConnected = false
+                            token = ""
+                            statusMessage = "Disconnected. Local Markdown files remain on this device."
+                            onChanged?()
+                        } else {
+                            statusMessage = "Could not remove the saved server credentials."
+                        }
+                    }
+                }
+            }
+
+            if let statusMessage {
+                Section("Connection status") {
+                    Text(statusMessage)
+                        .font(.footnote)
+                        .foregroundStyle(isConnected ? .green : .secondary)
+                }
+            }
+        }
+        .navigationTitle("App server")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if let saved = AppServerCredentialStore.load() {
+                baseURL = saved.baseURL
+                hasSavedPairing = true
+            }
+        }
+    }
+
+    private func verifyAndSave() {
+        isChecking = true
+        statusMessage = nil
+        isConnected = false
+        let candidate = AppServerCredentials(baseURL: baseURL, token: token)
+        Task {
+            do {
+                let version = try await AppServerConnectionClient.check(baseURL: candidate.baseURL, token: candidate.token)
+                guard AppServerCredentialStore.save(candidate) else {
+                    statusMessage = "The connection works, but iOS could not securely save the credentials."
+                    isChecking = false
+                    return
+                }
+                baseURL = (try? AppServerConnectionClient.normalizedBaseURL(candidate.baseURL)) ?? candidate.baseURL
+                token = ""
+                hasSavedPairing = true
+                isConnected = true
+                statusMessage = version.isEmpty ? "Connected and saved securely." : "Connected to app server (\(version)) and saved securely."
+                onChanged?()
+            } catch let error as AppServerConnectionError {
+                switch error {
+                case .invalidURL: statusMessage = "Enter a valid server address."
+                case .insecureRemoteURL: statusMessage = "Use HTTPS for remote servers. HTTP is allowed only on a trusted private network."
+                case .unreachable: statusMessage = "Could not reach the server. Check the address and network."
+                case .notPersonalAgentServer: statusMessage = "This address did not respond as a Personal Agent app server."
+                case .authenticationDisabled: statusMessage = "Authentication is disabled. Enable server authentication before pairing."
+                case .invalidToken: statusMessage = "The bearer token was rejected."
+                case .serverError: statusMessage = "The server returned an unexpected error."
+                }
+            } catch {
+                statusMessage = "Could not verify the server connection."
+            }
+            isChecking = false
+        }
     }
 }
 
