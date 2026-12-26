@@ -12,6 +12,8 @@ struct NanoMuseTodayRoom: View {
     @State private var notice: String?
     @State private var pendingCancel: AppServerTodayReminder?
     @State private var taskDraft = ""
+    @State private var pendingEditTask: AppServerTodayTask?
+    @State private var taskEditDraft = ""
     private let client = AppServerTodayClient()
 
     var body: some View {
@@ -56,6 +58,33 @@ struct NanoMuseTodayRoom: View {
             }
         }
         .background(ChatColors.background.ignoresSafeArea())
+        .sheet(item: $pendingEditTask) { item in
+            NavigationStack {
+                Form {
+                    TextField(AppLocalized("What needs to get done?"), text: $taskEditDraft)
+                }
+                .navigationTitle(AppLocalized("Edit task"))
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(AppLocalized("Cancel")) { pendingEditTask = nil }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(AppLocalized("Save")) {
+                            let title = taskEditDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            guard !title.isEmpty else { return }
+                            pendingEditTask = nil
+                            Task {
+                                do {
+                                    try await client.updateTaskTitle(id: item.id, title: title, credentials: credentials!)
+                                    await refresh(credentials!)
+                                } catch { errorMessage = todayError(error) }
+                            }
+                        }
+                        .disabled(taskEditDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+        }
         .onAppear {
             credentials = AppServerCredentialStore.load()
             if let credentials { Task { await refresh(credentials) } }
@@ -188,6 +217,13 @@ struct NanoMuseTodayRoom: View {
                                     Text(item.description).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
+                            Button {
+                                taskEditDraft = item.title
+                                pendingEditTask = item
+                            } label: {
+                                Image(systemName: "pencil")
+                            }
+                            .buttonStyle(.borderless)
                         }
                     }
                 }
