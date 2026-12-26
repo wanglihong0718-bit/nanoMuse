@@ -1131,6 +1131,22 @@ def test_websocket_chat_applies_client_timezone(server):
     assert "America/Los_Angeles" in llm.calls[-1]["messages"][0].content
 
 
+def test_thread_timezone_survives_service_restart(server):
+    client, service, llm = server
+    llm.script.append(LLMResponse(content="hello"))
+    response = client.post(
+        "/api/threads/main/send",
+        json={"text": "Use my local time", "timezone": "Asia/Shanghai"},
+    )
+    assert response.status_code == 200
+    wait_for(lambda: events_of(client, "main", "assistant"))
+    index = json.loads((service.threads_dir / "index.json").read_text("utf-8"))
+    assert index[0]["user_timezone"] == "Asia/Shanghai"
+
+    restarted = MuseService(service.settings, llm=MockLLM([]))
+    assert restarted.threads["main"].agent.user_timezone == "Asia/Shanghai"
+
+
 def test_a_thread_id_cannot_reach_outside_the_threads_folder(server):
     """A client sends the thread id, and that id names the file the conversation is written
     to: an id that walks out of the folder is refused, not obeyed."""
