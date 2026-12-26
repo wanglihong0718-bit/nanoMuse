@@ -274,3 +274,14 @@ A first native Memory destination has been added to the Android home navigation,
 - Added iOS unit tests for private-LAN/HTTPS URL policy, rejection of unsafe server URLs, preservation of unknown memory categories, and decoding of change-history records with additional server fields.
 
 **Validation status:** The Swift source and test files were committed and read back from the feature branch. The XCTest cases have not been executed; no Xcode build, simulator run, or physical-device test has been executed. The structured-memory first slice still has no add/edit or tidy-up controls, and cross-platform behavior has not been runtime-validated.
+
+### Implemented: shared memory editing and native tidy-up controls (2026-12-26)
+
+- Added authenticated `PATCH /api/memory/{id}` accepting `content`, `category`, or both. The route rejects empty patches and missing IDs, returns the canonical updated item, and publishes a memory change event.
+- Updated `MemoryStore.update` to snapshot the old item and write an undoable `rewrite` history record in the same SQLite transaction as the edit. The item ID and creation time are preserved; `updated_at` is refreshed and stale embeddings are invalidated when content changes.
+- Android and iOS clients now support manual memory creation and editing through the shared REST contract.
+- Both native clients support a dry-run tidy preview followed by explicit confirmation before applying a tidy pass. Results can be undone from change history.
+- Web now exposes edit controls using the same PATCH endpoint. Existing add, forget, tidy, and undo flows remain.
+- Added Python API contract tests for edit validation, canonical response fields, rewrite history, and undo. Added Android request tests for create/edit/tidy and an iOS tidy-report decoding test.
+
+**Validation status:** Source, tests, and documentation were committed and read back from the feature branch. Python pytest, Android Gradle tests/build, Web typecheck/tests/build, and Xcode/XCTest/simulator/device validation have not been executed in this environment. Do not treat these changes as runtime-verified.
