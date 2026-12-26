@@ -35,7 +35,7 @@ const upcoming = {
   quiet_hours: "", quiet_until: null, next_pass_at: null, busy: false, triggers: {} as never,
   reminders: [{
     id: "reminder-1", text: "Call mum", kind: "remind", thread: "main", status: "active",
-    next_at: "2026-12-26T12:00:00+08:00", repeat: "", created_at: "2026-12-25T10:00:00Z",
+    next_at: "2026-12-26T12:00:00+08:00", repeat: "", timezone: "Asia/Shanghai", created_at: "2026-12-25T10:00:00Z",
     last_fired_at: null, fired: 0,
   }],
   queue: [{
@@ -74,6 +74,7 @@ describe("TodayScreen", () => {
     const text = renderedText();
     expect(text).toContain("Dentist");
     expect(text).toContain("Call mum");
+    expect(text).toContain("Asia/Shanghai");
     expect(text).toContain("Learn English");
     expect(text).toContain("Practice speaking");
     expect(text).toContain("Reply to Alex");
