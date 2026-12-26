@@ -238,7 +238,7 @@ A first native Memory destination has been added to the Android home navigation,
 - URL policy: HTTPS is required for non-private hosts; plain HTTP is restricted to localhost, loopback IPv4, and RFC1918 IPv4 literals. URLs with user-info, query, fragment, or a non-root path are rejected. This assumes an HTTP private-LAN endpoint is on a trusted local network; it is not suitable for untrusted Wi-Fi.
 - Added JVM tests for URL policy, destination-changing URL rejection, health/auth request sequence, invalid-token handling, and refusing servers with authentication disabled.
 
-**Validation status:** The Android connection client and tests were read back from the feature branch. Neither JVM tests nor Android instrumentation tests have been executed, and no Android build has been run. Settings UI, secure credential-store wiring, and iOS implementation remain pending.
+**Validation status:** The Android connection client and tests were read back from the feature branch. Neither JVM tests nor Android instrumentation tests have been executed, and no Android build has been run. The Android Settings UI and secure credential-store wiring were implemented in a later step; see the subsequent progress entries. iOS implementation was pending at this point in the timeline.
 
 
 ### Android app-server pairing settings UI (2026-12-26)
@@ -261,7 +261,7 @@ A first native Memory destination has been added to the Android home navigation,
 - Added JVM tests for structured item parsing (including a future/unknown category), authenticated GET and DELETE calls, change-history parsing, and restore POST behavior.
 - Added English and Simplified Chinese UI strings and wired the Memory tab to the server-pairing settings route.
 
-**Validation status:** All new/updated source, test, navigation, and resource files were read back from `feature/myagent-mvp`. The JVM tests have not been executed; no Gradle build, emulator test, or real-device test has been run. The current screen does not yet support adding/editing structured memories or the server's tidy preview/apply flow. iOS structured-memory integration remains pending.
+**Validation status:** All new/updated source, test, navigation, and resource files were read back from `feature/myagent-mvp`. The JVM tests have not been executed; no Gradle build, emulator test, or real-device test has been run. The current screen does not yet support adding/editing structured memories or the server's tidy preview/apply flow. iOS structured-memory integration was implemented in a later step; see the following progress entry.
 
 ### Implemented: iOS app-server pairing and structured memory first slice
 
