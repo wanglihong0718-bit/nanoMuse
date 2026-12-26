@@ -819,7 +819,10 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
     @app.patch("/api/goals/{goal_id}", dependencies=dep)
     async def patch_goal(goal_id: str, body: GoalPatch) -> dict[str, Any]:
         current_goal = _goal_or_404(goal_id)
-        if body.check_in and not (body.timezone or current_goal.timezone):
+        if body.check_in and (
+            body.timezone == ""
+            or (body.timezone is None and not current_goal.timezone)
+        ):
             raise HTTPException(400, "timezone is required for a goal check-in cadence")
         if (
             body.timezone == ""
