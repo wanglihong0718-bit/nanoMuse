@@ -248,6 +248,11 @@ class MemoryBody(BaseModel):
     category: str = "profile"
 
 
+class MemoryPatchBody(BaseModel):
+    content: str | None = Field(default=None, min_length=1, max_length=2000)
+    category: str | None = Field(default=None, max_length=80)
+
+
 class SentinelReviewBody(BaseModel):
     """An optional observer. It cannot grant or deny permission to execute tools."""
 
@@ -998,6 +1003,25 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
         if svc.app.memory is None:
             raise HTTPException(400, "memory is disabled")
         item = svc.app.memory.add(body.content, body.category or "profile", source="user")
+        svc.bus.publish({"kind": "memory"})
+        return item.__dict__
+
+    @app.patch("/api/memory/{memory_id}", dependencies=dep)
+    async def update_memory(memory_id: str, body: MemoryPatchBody) -> dict[str, Any]:
+        if svc.app.memory is None:
+            raise HTTPException(400, "memory is disabled")
+        if body.content is None and body.category is None:
+            raise HTTPException(400, "provide content or category")
+        current = svc.app.memory.get(memory_id)
+        if current is None:
+            raise HTTPException(404, "no such memory")
+        item = svc.app.memory.update(
+            memory_id,
+            body.content if body.content is not None else current.content,
+            body.category,
+        )
+        if item is None:
+            raise HTTPException(404, "no such memory")
         svc.bus.publish({"kind": "memory"})
         return item.__dict__
 
