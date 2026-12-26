@@ -40,6 +40,7 @@ const upcoming = {
     overdue: false, next_step: "Practice speaking", progress: { done: 1, total: 4 },
   }],
   check_ins: [{ goal_id: "goal-1", title: "Learn English", at: "2026-12-26T18:00:00+08:00", cadence: "daily" }],
+  waiting_followup: { kind: "waiting", id: "wait-1", subject: "Reply to Alex", quote: "Can you confirm?", sender: "Alex", due: "2026-12-26", time: "15:00", correction: "Need to reply" },
   followups: [{ kind: "goal", id: "followup-1", goal_id: "goal-1", title: "Learn English", due: "2026-12-26", days_until: 0, next_step: "Practice speaking" }],
 } as UpcomingData;
 
@@ -63,6 +64,7 @@ describe("TodayScreen", () => {
     expect(text).toContain("Call mum");
     expect(text).toContain("Learn English");
     expect(text).toContain("Practice speaking");
+    expect(text).toContain("Reply to Alex");
     expect(api.calendar).toHaveBeenCalledWith(1);
   });
 
