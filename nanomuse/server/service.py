@@ -2301,7 +2301,8 @@ class MuseService:
         target_thread = self.threads.get(thread) or self._make_thread(thread, thread)
         if item.timezone:
             target_thread.agent.user_timezone = item.timezone
-        now = datetime.now(ZoneInfo(item.timezone) if item.timezone else None).strftime("%A, %Y-%m-%d %H:%M")
+        reminder_zone = ZoneInfo(item.timezone) if item.timezone else None
+        now = datetime.now(reminder_zone).strftime("%A, %Y-%m-%d %H:%M")
         template = prompts.REMINDER_PROMPT if item.kind == "remind" else prompts.ROUTINE_PROMPT
         label = ("Reminder: " if item.kind == "remind" else "Routine: ") + _short(item.text)
         delivery = self._claim_delivery(
