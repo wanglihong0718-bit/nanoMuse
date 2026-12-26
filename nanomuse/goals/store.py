@@ -184,7 +184,8 @@ class Goal:
         if self.due:
             meta.append(f"due={self.due}" + (" OVERDUE" if self.overdue else ""))
         if self.check_in:
-            meta.append(f"check_in={self.check_in!r}")
+            zone_label = self.timezone or "server-local (legacy)"
+            meta.append(f"check_in={self.check_in!r} @ {zone_label}")
         lines = [f"Goal {self.id}: {self.title}  ({', '.join(meta)})"]
         if self.description:
             lines.append(f"  {self.description}")
