@@ -29,6 +29,14 @@ data class StructuredMemoryChange(
     val restored: Boolean,
 )
 
+data class StructuredMemoryTidyReport(
+    val considered: Int,
+    val changed: Int,
+    val mergedCount: Int,
+    val droppedCount: Int,
+    val previewLines: List<String>,
+)
+
 sealed interface AppServerMemoryResult<out T> {
     data class Success<T>(val value: T) : AppServerMemoryResult<T>
     data class Failure(val message: String) : AppServerMemoryResult<Nothing>
@@ -90,6 +98,64 @@ class AppServerMemoryClient(
             }
         }
 
+    suspend fun add(
+        baseUrl: String,
+        token: String,
+        content: String,
+        category: String,
+    ): AppServerMemoryResult<StructuredMemoryItem> {
+        val body = JSONObject().put("content", content.trim()).put("category", category)
+        return request(baseUrl, token, "/api/memory", method = "POST", body = body) { parseMemoryItem(JSONObject(it)) }
+    }
+
+    suspend fun update(
+        baseUrl: String,
+        token: String,
+        id: String,
+        content: String,
+        category: String,
+    ): AppServerMemoryResult<StructuredMemoryItem> {
+        val body = JSONObject().put("content", content.trim()).put("category", category)
+        return request(
+            baseUrl, token, "/api/memory/${encodePathSegment(id)}",
+            method = "PATCH", body = body,
+        ) { parseMemoryItem(JSONObject(it)) }
+    }
+
+    suspend fun previewTidy(baseUrl: String, token: String): AppServerMemoryResult<StructuredMemoryTidyReport> =
+        request(baseUrl, token, "/api/memory/tidy?dry_run=1", method = "POST") { parseTidyReport(JSONObject(it)) }
+
+    suspend fun tidy(baseUrl: String, token: String): AppServerMemoryResult<StructuredMemoryTidyReport> =
+        request(baseUrl, token, "/api/memory/tidy", method = "POST") { parseTidyReport(JSONObject(it)) }
+
+    private fun parseMemoryItem(item: JSONObject) = StructuredMemoryItem(
+        id = item.optString("id"),
+        content = item.optString("content"),
+        category = item.optString("category").ifBlank { "general" },
+        createdAt = item.optString("created_at"),
+        source = item.optString("source"),
+        updatedAt = item.optString("updated_at"),
+    )
+
+    private fun parseTidyReport(report: JSONObject) = StructuredMemoryTidyReport(
+        considered = report.optInt("considered"),
+        changed = report.optInt("changed"),
+        mergedCount = report.optJSONArray("merged")?.length() ?: 0,
+        droppedCount = report.optJSONArray("dropped")?.length() ?: 0,
+        previewLines = buildList {
+            val planned = report.optJSONArray("planned") ?: JSONArray()
+            for (i in 0 until planned.length()) {
+                val item = planned.optJSONObject(i) ?: continue
+                val op = item.optString("op")
+                val before = item.optJSONArray("before") ?: JSONArray()
+                val prior = (0 until before.length()).map { before.optString(it) }.joinToString("；")
+                val after = item.optString("content")
+                val reason = item.optString("reason")
+                add(listOf(op, prior, after, reason).filter { it.isNotBlank() }.joinToString(" → "))
+            }
+        },
+    )
+
     suspend fun forget(baseUrl: String, token: String, id: String): AppServerMemoryResult<Unit> =
         request(baseUrl, token, "/api/memory/${encodePathSegment(id)}", method = "DELETE") { Unit }
 
@@ -101,6 +167,7 @@ class AppServerMemoryClient(
         token: String,
         path: String,
         method: String = "GET",
+        body: JSONObject? = null,
         parse: (String) -> T,
     ): AppServerMemoryResult<T> = withContext(Dispatchers.IO) {
         val pairing = AppServerConnectionClient().check(baseUrl, token)
@@ -123,7 +190,8 @@ class AppServerMemoryClient(
                 .header("Authorization", "Bearer $token")
             when (method) {
                 "DELETE" -> builder.delete()
-                "POST" -> builder.post(ByteArray(0).toRequestBody(null))
+                "POST" -> builder.post((body?.toString() ?: "").toRequestBody("application/json".toMediaType()))
+                "PATCH" -> builder.patch((body ?: JSONObject()).toString().toRequestBody("application/json".toMediaType()))
                 else -> builder.get()
             }
             http.newCall(builder.build()).execute().use { response ->
