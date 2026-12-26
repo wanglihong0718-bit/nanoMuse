@@ -3,7 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
 import { setLocaleSetting } from "../i18n";
-import type { CalendarData, UpcomingData } from "../types";
+import type { CalendarData, StandaloneTask, UpcomingData } from "../types";
 import { TodayScreen } from "./TodayScreen";
 
 const store = vi.hoisted(() => ({ draft: vi.fn() }));
@@ -47,11 +47,18 @@ const upcoming = {
   followups: [{ kind: "goal", id: "followup-1", goal_id: "goal-1", title: "Learn English", due: "2026-12-26", days_until: 0, next_step: "Practice speaking" }],
 } as UpcomingData;
 
+const taskItems: StandaloneTask[] = [{
+  id: "task-1", title: "Buy groceries", description: "", status: "open", priority: "normal",
+  due_at: null, source: "user", created_at: "2026-12-25T10:00:00Z",
+  updated_at: "2026-12-25T10:00:00Z", completed_at: null,
+}];
+
 beforeEach(() => {
   setLocaleSetting("en");
   store.draft.mockClear();
   vi.spyOn(api, "calendar").mockResolvedValue(calendar);
   vi.spyOn(api, "upcoming").mockResolvedValue(upcoming);
+  vi.spyOn(api, "tasks").mockResolvedValue(taskItems);
 });
 
 afterEach(() => {
@@ -69,7 +76,30 @@ describe("TodayScreen", () => {
     expect(text).toContain("Learn English");
     expect(text).toContain("Practice speaking");
     expect(text).toContain("Reply to Alex");
+    expect(text).toContain("Buy groceries");
     expect(api.calendar).toHaveBeenCalledWith(1);
+  });
+
+  it("creates a standalone task from Today", async () => {
+    const input = { ...taskItems[0], id: "task-new", title: "Buy groceries" };
+    vi.spyOn(api, "createTask").mockResolvedValue(input);
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const field = screen.root.findAllByType("input").find((item) => item.props.placeholder === "What needs to get done?");
+    await act(async () => { field?.props.onChange({ target: { value: "Buy groceries" } }); });
+    const form = screen.root.findAllByType("form")[0];
+    await act(async () => { form.props.onSubmit({ preventDefault() {} }); });
+    expect(api.createTask).toHaveBeenCalledWith({ title: "Buy groceries" });
+  });
+
+  it("completes and reopens a standalone task through the task API", async () => {
+    const done = { ...taskItems[0], status: "done" as const, completed_at: "2026-12-26T10:00:00Z" };
+    const update = vi.spyOn(api, "updateTask").mockResolvedValue(done);
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const complete = screen.root.findAllByType("button").find((button) => button.props["aria-label"] === "Complete task");
+    await act(async () => { complete?.props.onClick(); });
+    expect(update).toHaveBeenCalledWith("task-1", { status: "done" });
+    const reopen = screen.root.findAllByType("button").find((button) => button.props["aria-label"] === "Reopen task");
+    expect(reopen).toBeDefined();
   });
 
   it("prefills the chat when the user wants to add a reminder", async () => {
