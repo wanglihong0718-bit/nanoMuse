@@ -177,7 +177,7 @@ struct NanoMuseTodayRoom: View {
                             if !item.detail.isEmpty {
                                 Text(item.detail).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            Text([item.kind, item.due.map(clock)].compactMap { $0 }.joined(separator: " · "))
+                            Text([item.kind, item.due.flatMap { $0.isEmpty ? nil : clock($0) }].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 3)
