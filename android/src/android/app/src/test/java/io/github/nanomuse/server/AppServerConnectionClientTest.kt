@@ -36,10 +36,7 @@ class AppServerConnectionClientTest {
         server.enqueue(MockResponse().setBody("""{"ok":true}"""))
         server.start()
         try {
-            val result = AppServerConnectionClient().check(
-                server.url("/").toString(),
-                "test-token",
-            )
+            val result = AppServerConnectionClient().check(server.url("/").toString(), "test-token")
             assertEquals(AppServerConnectionResult.Connected("test-version"), result)
             assertEquals("/api/health", server.takeRequest().path)
             val protectedRequest = server.takeRequest()
@@ -71,11 +68,10 @@ class AppServerConnectionClientTest {
     fun publicHttpIsRejectedBeforeAnyRequest() = runBlocking {
         val result = AppServerConnectionClient().check("http://example.com:8787", "token")
         assertEquals(
-            AppServerConnectionResult.Failed(AppServerConnectionResult.Reason.INVALID_URL),
+            AppServerConnectionResult.Failed(AppServerConnectionResult.Reason.INSECURE_REMOTE_URL),
             result,
         )
     }
-}
 
     @Test
     fun serverWithoutAuthenticationIsNotAcceptedForPairing() = runBlocking {
@@ -96,3 +92,4 @@ class AppServerConnectionClientTest {
             server.shutdown()
         }
     }
+}
