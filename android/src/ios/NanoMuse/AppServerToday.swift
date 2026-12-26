@@ -70,6 +70,7 @@ struct AppServerTodayFollowup: Decodable, Identifiable, Hashable {
 struct AppServerTodaySnapshot: Decodable {
     let date: String
     let calendarConfigured: Bool
+    let calendarErrors: [String]
     let events: [AppServerTodayEvent]
     let reminders: [AppServerTodayReminder]
     let goals: [AppServerTodayGoal]
@@ -79,6 +80,7 @@ struct AppServerTodaySnapshot: Decodable {
     enum CodingKeys: String, CodingKey {
         case date, events, reminders, goals
         case calendarConfigured = "calendar_configured"
+        case calendarErrors = "calendar_errors"
         case checkIns = "check_ins"
         case followups
     }
@@ -158,9 +160,15 @@ struct AppServerTodayClient {
                 "due": item["due"] as? String ?? item["start"] as? String ?? ""
             ]
         }
+        let feedErrors = (calendar["feeds"] as? [[String: Any]] ?? []).compactMap { feed -> String? in
+            guard let error = feed["error"] as? String, !error.isEmpty else { return nil }
+            let name = feed["name"] as? String ?? ""
+            return name.isEmpty ? error : name + ": " + error
+        }
         let combined: [String: Any] = [
             "date": calendar["today"] as? String ?? "",
             "calendar_configured": calendar["configured"] as? Bool ?? false,
+            "calendar_errors": feedErrors,
             "events": calendar["events"] as? [[String: Any]] ?? [],
             "reminders": upcoming["reminders"] as? [[String: Any]] ?? [],
             "goals": upcoming["queue"] as? [[String: Any]] ?? [],
