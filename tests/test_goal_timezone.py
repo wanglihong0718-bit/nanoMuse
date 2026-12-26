@@ -47,14 +47,14 @@ def test_goal_check_in_advances_in_saved_timezone_across_dst(tmp_path: Path) -> 
         check_in="daily 08:00",
         timezone="America/Los_Angeles",
     )
-    occurrence = "2027-03-07T16:00:00+00:00"  # 08:00 PST
+    occurrence = "2027-03-06T16:00:00+00:00"  # 08:00 PST
     store._conn.execute(
         "UPDATE goals SET next_check_in = ? WHERE id = ?",
         (occurrence, goal.id),
     )
     store._conn.commit()
 
-    fired_at = datetime(2027, 3, 7, 8, 0, 30, tzinfo=ZoneInfo("America/Los_Angeles"))
+    fired_at = datetime(2027, 3, 6, 8, 0, 30, tzinfo=ZoneInfo("America/Los_Angeles"))
     advanced = store.mark_checked_in(
         goal.id,
         now=fired_at,
@@ -65,7 +65,7 @@ def test_goal_check_in_advances_in_saved_timezone_across_dst(tmp_path: Path) -> 
         ZoneInfo("America/Los_Angeles")
     )
     assert (next_local.year, next_local.month, next_local.day, next_local.hour) == (
-        2027, 3, 8, 8
+        2027, 3, 7, 8
     )
     assert next_local.utcoffset() == timedelta(hours=-7)
     store.close()
