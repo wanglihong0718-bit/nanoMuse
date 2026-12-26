@@ -78,7 +78,9 @@ def next_check_in(spec: str, after: datetime | None = None) -> datetime | None:
     if parsed is None:
         return None
     cadence, anchor, hour, minute = parsed
-    now = (after or datetime.now()).astimezone()
+    now = after if after is not None else datetime.now().astimezone()
+    if now.tzinfo is None:
+        now = now.astimezone()
     if cadence == "weekly" and anchor is None:
         anchor = now.weekday()  # "weekly" alone: same weekday as today
     day = now.date()
