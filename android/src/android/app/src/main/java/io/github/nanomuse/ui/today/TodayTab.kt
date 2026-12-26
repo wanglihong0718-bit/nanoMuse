@@ -114,6 +114,8 @@ private fun ConnectedTodayTab(
     var pendingCancel by remember { mutableStateOf<TodayReminder?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     var taskDraft by remember { mutableStateOf("") }
+    var pendingEditTask by remember { mutableStateOf<io.github.nanomuse.server.TodayTask?>(null) }
+    var taskEditDraft by remember { mutableStateOf("") }
 
     suspend fun refresh() {
         loading = true
@@ -207,6 +209,10 @@ private fun ConnectedTodayTab(
                                     Text(task.title, fontWeight = FontWeight.Medium)
                                     if (task.description.isNotBlank()) Text(task.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
+                                TextButton(onClick = {
+                                    pendingEditTask = task
+                                    taskEditDraft = task.title
+                                }) { Text(stringResource(R.string.nm_today_edit_task)) }
                             }
                         }
                     }
@@ -331,6 +337,41 @@ private fun ConnectedTodayTab(
                 }
             }
         }
+    }
+
+    val editingTask = pendingEditTask
+    if (editingTask != null) {
+        AlertDialog(
+            onDismissRequest = { pendingEditTask = null },
+            title = { Text(stringResource(R.string.nm_today_edit_task_title)) },
+            text = {
+                OutlinedTextField(
+                    value = taskEditDraft,
+                    onValueChange = { taskEditDraft = it },
+                    singleLine = true,
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingEditTask = null }) {
+                    Text(stringResource(R.string.nm_today_cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = taskEditDraft.isNotBlank(),
+                    onClick = {
+                        val title = taskEditDraft.trim()
+                        pendingEditTask = null
+                        scope.launch {
+                            when (client.updateTaskTitle(credentials.baseUrl, credentials.token, editingTask.id, title)) {
+                                is AppServerTodayResult.Success -> refresh()
+                                is AppServerTodayResult.Failure -> error = context.getString(R.string.nm_today_action_error)
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.nm_today_save_task)) }
+            },
+        )
     }
 
     val cancel = pendingCancel
