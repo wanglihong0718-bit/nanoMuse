@@ -52,7 +52,9 @@ class Reminders(BaseTool):
             "kind": {"type": "string", "enum": ["remind", "task"]},
             "at": {
                 "type": "string",
-                "description": "One-off: 'YYYY-MM-DD HH:MM' in the user's local time.",
+                "description": ("One-off local date/time: 'YYYY-MM-DD HH:MM' interpreted in the supplied IANA timezone; "
+                "an offset-bearing ISO-8601 timestamp (for example '2026-12-27T09:00:00+08:00') "
+                "is an absolute instant and is preferred when the user's offset is known."),
             },
             "repeat": {
                 "type": "string",
