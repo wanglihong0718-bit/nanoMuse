@@ -821,7 +821,12 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
         current_goal = _goal_or_404(goal_id)
         if body.check_in and not (body.timezone or current_goal.timezone):
             raise HTTPException(400, "timezone is required for a goal check-in cadence")
-        if body.timezone == "" and body.timezone is not None and current_goal.check_in and not body.check_in:
+        if (
+            body.timezone == ""
+            and body.timezone is not None
+            and current_goal.check_in
+            and not body.check_in
+        ):
             raise HTTPException(400, "clear the check-in cadence before removing its timezone")
         store = svc.app.goals
         try:
