@@ -69,6 +69,7 @@ from nanomuse.tools import (
     Shell,
     Skills,
     Terminate,
+    Tasks,
     ToolCollection,
     Triggers,
     WebFetch,
@@ -452,6 +453,7 @@ class NanoMuseApp:
             WebFetch(),
             Goals(store=self.goals),
             Reminders(store=self.reminders),
+            Tasks(store=self.tasks),
             Triggers(store=self.triggers, available=self.trigger_kinds),
         )
         if self.memory is not None:
