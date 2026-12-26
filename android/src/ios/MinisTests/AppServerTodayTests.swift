@@ -56,7 +56,8 @@ final class AppServerTodayTests: XCTestCase {
               "goal_id": "g-1",
               "title": "Learn English",
               "at": "2026-12-26T18:00:00+08:00",
-              "cadence": "daily 18:00"
+              "cadence": "daily 18:00",
+              "timezone": "Asia/Shanghai"
             }
           ],
           "followups": [
@@ -89,6 +90,7 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertEqual(snapshot.goals.first?.nextStep, "Practice speaking")
         XCTAssertEqual(snapshot.goals.first?.progress.done, 1)
         XCTAssertEqual(snapshot.checkIns.first?.cadence, "daily 18:00")
+        XCTAssertEqual(snapshot.checkIns.first?.timezone, "Asia/Shanghai")
         XCTAssertEqual(snapshot.followups.first?.detail, "Practice speaking")
         XCTAssertEqual(snapshot.followups.last?.title, "Reply to Alex")
     }
