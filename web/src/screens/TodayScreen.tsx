@@ -39,6 +39,8 @@ export function TodayScreen() {
   const [upcoming, setUpcoming] = useState<UpcomingData | null>(null);
   const [tasks, setTasks] = useState<StandaloneTask[]>([]);
   const [taskTitle, setTaskTitle] = useState("");
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editingTaskTitle, setEditingTaskTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -95,14 +97,20 @@ export function TodayScreen() {
     } finally { setBusyId(null); }
   };
 
-  const editTask = async (task: StandaloneTask) => {
-    const title = window.prompt(t("Edit task"), task.title);
-    if (title === null || !title.trim()) return;
+  const editTask = (task: StandaloneTask) => {
+    setEditingTaskId(task.id);
+    setEditingTaskTitle(task.title);
+  };
+
+  const saveTaskTitle = async (task: StandaloneTask) => {
+    const title = editingTaskTitle.trim();
+    if (!title) return;
     setBusyId(task.id);
     setError(null);
     try {
-      const updated = await api.updateTask(task.id, { title: title.trim() });
+      const updated = await api.updateTask(task.id, { title });
       setTasks((current) => current.map((item) => item.id === task.id ? updated : item));
+      setEditingTaskId(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("The action failed."));
     } finally { setBusyId(null); }
@@ -184,7 +192,21 @@ export function TodayScreen() {
                   {task.status === "done" ? <CheckCircle2 size={19} /> : <Circle size={19} />}
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className={task.status === "done" ? "text-sm text-muted line-through" : "text-sm font-medium"}>{task.title}</p>
+                  {editingTaskId === task.id ? (
+                    <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void saveTaskTitle(task); }}>
+                      <input
+                        aria-label={t("Edit task")}
+                        value={editingTaskTitle}
+                        onChange={(event) => setEditingTaskTitle(event.target.value)}
+                        disabled={busyId === task.id}
+                        className="min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 py-1 text-sm"
+                      />
+                      <button type="submit" disabled={!editingTaskTitle.trim() || busyId === task.id} className="rounded-lg bg-ink px-2 py-1 text-xs text-ink-fg disabled:opacity-50">{t("Save")}</button>
+                      <button type="button" onClick={() => setEditingTaskId(null)} disabled={busyId === task.id} className="rounded-lg border border-border px-2 py-1 text-xs">{t("Cancel")}</button>
+                    </form>
+                  ) : (
+                    <p className={task.status === "done" ? "text-sm text-muted line-through" : "text-sm font-medium"}>{task.title}</p>
+                  )}
                   {task.description && <p className="mt-0.5 text-xs text-muted">{task.description}</p>}
                   {task.due_at && <p className="mt-1 text-xs text-muted">{t("Due")}: {taskDateTimeLabel(task.due_at)}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -215,7 +237,7 @@ export function TodayScreen() {
                     </label>
                   </div>
                 </div>
-                <button type="button" aria-label={t("Edit task")} disabled={busyId === task.id} onClick={() => void editTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Pencil size={15} /></button>
+                <button type="button" aria-label={t("Edit task")} disabled={busyId === task.id || editingTaskId === task.id} onClick={() => editTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Pencil size={15} /></button>
                 <button type="button" aria-label={t("Delete task")} disabled={busyId === task.id} onClick={() => void removeTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Trash2 size={15} /></button>
               </article>)}
             </div>}
