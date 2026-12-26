@@ -111,7 +111,9 @@ def test_recurring_reminder_keeps_user_wall_clock_time_across_dst(tmp_path: Path
 
     # Simulate the spring-forward occurrence: the next run must still be 08:00 locally,
     # even though the UTC offset changes from -05:00 to -04:00.
-    occurrence = datetime(2027, 3, 7, 8, 0, tzinfo=zone).astimezone(UTC).isoformat(timespec="seconds")
+    occurrence = datetime(2027, 3, 7, 8, 0, tzinfo=zone).astimezone(UTC).isoformat(
+        timespec="seconds"
+    )
     store._conn.execute("UPDATE reminders SET next_at = ? WHERE id = ?", (occurrence, item.id))
     store._conn.commit()
     fired = store.mark_fired(
@@ -149,7 +151,13 @@ def test_reminders_tool(tmp_path: Path):
     assert item.thread == "t_9" and item.kind == "remind"
 
     r = run(
-        tool.execute(action="create", text="check the weather", repeat="daily 07:00", kind="task", timezone="Asia/Shanghai")
+        tool.execute(
+            action="create",
+            text="check the weather",
+            repeat="daily 07:00",
+            kind="task",
+            timezone="Asia/Shanghai",
+        )
     )
     assert r.ok and r.output.startswith("Routine set.")
     assert any(item.timezone == "Asia/Shanghai" for item in store.list("active"))
