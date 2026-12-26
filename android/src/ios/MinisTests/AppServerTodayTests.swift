@@ -94,7 +94,9 @@ final class AppServerTodayTests: XCTestCase {
 
     func testTaskDeadlineDatePickerRoundTripsAndKeepsDateOnlyValues() {
         let original = todayTaskDueDate("2026-12-26T10:00:00+08:00")!
-        let serialized = todayTaskDueAtISO8601(original)
+        let shanghai = TimeZone(identifier: "Asia/Shanghai")!
+        let serialized = todayTaskDueAtISO8601(original, timeZone: shanghai)
+        XCTAssertTrue(serialized.hasSuffix("+08:00"))
         XCTAssertEqual(todayTaskDueDate(serialized), original)
 
         let dateOnly = todayTaskDueDate("2026-12-31")!
