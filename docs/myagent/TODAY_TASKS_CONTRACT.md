@@ -1,6 +1,6 @@
 # Personal Agent — Today & Tasks Contract
 
-Status: Android, iOS and Web Today surfaces are implemented in source. Build, typecheck and test verification is still pending.
+Status: Android, iOS and Web Today plus standalone Tasks surfaces are implemented in source. Build, typecheck and test verification is still pending.
 Last reviewed: 2026-12-26.
 
 ## Product intent
@@ -114,3 +114,13 @@ Independent checklist tasks are now a separate server-owned data type. They are 
 - Natural-language boundary: plain to-dos and deadlines (for example, “submit the report by Friday”) use `tasks`; `due_at` is a displayed deadline only and never schedules a notification. Explicit “remind me / notify me” requests use the existing `reminders` tool with `kind=remind`; requests for the agent to perform work at a specified time use `reminders` with `kind=task`. Relative times must be resolved from the current local date/time and timezone in context; ask if the time cannot be determined confidently. No duplicate reminder store or scheduler is added.
 - The task store is included in server data export. No task scheduler or autonomous execution is introduced.
 - Server store/API/agent-tool tests and Web Today create/edit/complete/reopen/delete controls have been added. Android, iOS and Web Today clients now load the same server-owned task list and support create, edit, complete, reopen and confirmed delete. iOS decoder coverage and Android client request tests have been added. None of these tests or platform builds have been executed yet.
+
+
+## Natural-language routing acceptance (2026-12-26)
+
+- Added explicit tool descriptions and system-prompt rules to separate ordinary checklist tasks from scheduled reminders.
+- Added Chinese and English examples for both paths. Plain deadlines such as “周五前提交报告” create a Task; “周五上午提醒我提交报告” creates a Reminder(kind=remind); scheduled work such as “明天八点帮我查天气” uses Reminder(kind=task).
+- The Task due date is metadata only and never wakes the scheduler or sends a notification.
+- Added a focused tool-description regression test and the product acceptance matrix at `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
+- Existing ReminderStore, scheduler, delivery outbox, and reminder REST endpoints are reused; no second scheduler or reminder store was added.
+- Automated tests and real-model end-to-end intent-routing evaluation remain unexecuted. Tool-description tests are not proof that every model phrasing routes correctly.
