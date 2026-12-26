@@ -20,7 +20,7 @@ class AppServerTodayClientTest {
             )
             server.enqueue(
                 MockResponse().setBody(
-                    """{"reminders":[{"id":"r-1","text":"Call mum","kind":"remind","status":"active","next_at":"2026-12-26T12:00:00+08:00","repeat":"","fired":0}],"queue":[{"goal_id":"g-1","title":"Learn English","category":"learning","due":"2026-12-31","overdue":false,"next_step":"Practice speaking","progress":{"done":1,"total":4}}],"check_ins":[{"goal_id":"g-1","title":"Learn English","at":"2026-12-26T18:00:00+08:00","cadence":"daily 18:00"}],"followups":[{"id":"fu-1","kind":"goal","goal_id":"g-1","title":"Learn English","due":"2026-12-26","days_until":0,"next_step":"Practice speaking"}]}""",
+                    """{"reminders":[{"id":"r-1","text":"Call mum","kind":"remind","status":"active","next_at":"2026-12-26T12:00:00+08:00","repeat":"","fired":0}],"queue":[{"goal_id":"g-1","title":"Learn English","category":"learning","due":"2026-12-31","overdue":false,"next_step":"Practice speaking","progress":{"done":1,"total":4}}],"check_ins":[{"goal_id":"g-1","title":"Learn English","at":"2026-12-26T18:00:00+08:00","cadence":"daily 18:00"}],"followups":[{"id":"fu-1","kind":"goal","goal_id":"g-1","title":"Learn English","due":"2026-12-26","days_until":0,"next_step":"Practice speaking"}],"waiting_followup":{"kind":"waiting","id":"wait-1","subject":"Reply to Alex","quote":"Can you confirm?","sender":"Alex","due":"2026-12-26","time":"15:00","correction":"Need to reply"}}""",
                 ),
             )
             server.start()
@@ -37,7 +37,9 @@ class AppServerTodayClientTest {
             assertEquals(1, snapshot.goals.single().done)
             assertEquals("g-1", snapshot.checkIns.single().goalId)
             assertEquals("Learn English", snapshot.followups.single().title)
-            assertEquals("Practice speaking", snapshot.followups.single().detail)
+            assertEquals("Learn English", snapshot.followups.first().title)
+            assertEquals("Reply to Alex", snapshot.followups.last().title)
+            assertEquals("Need to reply", snapshot.followups.last().detail.substringAfterLast(" · "))
 
             server.takeRequest()
             val state = server.takeRequest()
