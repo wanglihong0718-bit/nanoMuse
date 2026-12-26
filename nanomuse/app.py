@@ -77,6 +77,7 @@ from nanomuse.tools import (
 from nanomuse.tools.computer import ComputerAct, ComputerScreen, ComputerTask
 from nanomuse.tools.phone import PhoneAct, PhoneScreen, PhoneTask
 from nanomuse.triggers import TriggerStore
+from nanomuse.tasks import TaskStore
 from nanomuse.ui import UI
 from nanomuse.vault import CredentialVault
 
@@ -121,6 +122,7 @@ class NanoMuseApp:
             workspace=self.settings.agent.workspace,
         )
         self.reminders = ReminderStore(settings.reminders_db)
+        self.tasks = TaskStore(settings.data_dir / "tasks.db")
         self.triggers = TriggerStore(settings.triggers_db)
         self.calendar = CalendarFeeds(
             settings.connectors.calendar, vault=self.vault, cache_file=settings.calendar_cache
