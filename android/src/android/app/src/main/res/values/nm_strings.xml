@@ -1647,6 +1647,7 @@
     <string name="nm_today_edit_task_title">Edit task</string>
     <string name="nm_today_task_title">Task title</string>
     <string name="nm_today_task_due_at">Due date and time (ISO format, optional)</string>
+    <string name="nm_today_task_due_short">Due</string>
     <string name="nm_today_task_priority">Priority</string>
     <string name="nm_today_priority_low">Low</string>
     <string name="nm_today_priority_normal">Normal</string>
