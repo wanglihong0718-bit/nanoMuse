@@ -448,7 +448,11 @@ class MuseAgent:
         return prompts.SYSTEM_PROMPT.format(
             name=a.name,
             language_rule=language_rule,
-            now=(datetime.now(ZoneInfo(self.user_timezone)) if self.user_timezone else datetime.now().astimezone()).strftime("%Y-%m-%d %H:%M (%A, UTC%z)"),
+            now=(
+                datetime.now(ZoneInfo(self.user_timezone))
+                if self.user_timezone
+                else datetime.now().astimezone()
+            ).strftime("%Y-%m-%d %H:%M (%A, UTC%z)"),
             workspace=str(a.workspace.resolve()),
             sentinel_mode=self.settings.sentinel.mode,
             sandbox=self.sandbox_note(),
