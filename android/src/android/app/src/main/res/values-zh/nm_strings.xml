@@ -1585,7 +1585,7 @@
     <string name="nm_memory_edit_title">编辑记忆</string>
     <string name="nm_memory_content">记忆内容</string>
     <string name="nm_memory_category">分类</string>
-    <string name="nm_memory_cancel">取消</string>
+
     <string name="nm_memory_save">保存</string>
     <string name="nm_memory_add_success">已新增记忆。</string>
     <string name="nm_memory_edit_success">记忆已更新，可在变更历史中撤销。</string>
