@@ -91,7 +91,7 @@ class AppServerConnectionClientTest {
                 result,
             )
             assertEquals("/api/health", server.takeRequest().path)
-            assertEquals(0, server.requestCount - 1)
+            assertEquals(1, server.requestCount)
         } finally {
             server.shutdown()
         }
