@@ -245,9 +245,7 @@ struct NanoMuseTodayRoom: View {
     }
 
     private func clock(_ value: String) -> String {
-        guard value.contains("T") else { return value }
-        let time = value.split(separator: "T").last.map(String.init) ?? value
-        return String(time.prefix(5))
+        todayClockLabel(value)
     }
 
     private func todayError(_ error: Error) -> String {
