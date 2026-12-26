@@ -257,3 +257,51 @@ func todayClockLabel(
     formatter.timeStyle = .short
     return formatter.string(from: date)
 }
+
+/// Parse an optional task deadline into a DatePicker-compatible local Date.
+func todayTaskDueDate(_ value: String) -> Date? {
+    if value.contains("T") {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let standard = ISO8601DateFormatter()
+        standard.formatOptions = [.withInternetDateTime]
+        return fractional.date(from: value) ?? standard.date(from: value)
+    }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = .current
+    formatter.dateFormat = "yyyy-MM-dd"
+    guard let day = formatter.date(from: value) else { return nil }
+    return Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day)
+}
+
+/// Serialize a DatePicker selection with its UTC offset so a remote server stores the
+/// intended local wall-clock time rather than interpreting it in the server's time zone.
+func todayTaskDueAtISO8601(_ date: Date) -> String {
+    let formatter = ISO8601DateFormatter()
+    formatter.timeZone = .current
+    formatter.formatOptions = [.withInternetDateTime]
+    return formatter.string(from: date)
+}
+
+/// Display a task deadline as a localized date and time; date-only values remain dates.
+func todayTaskDueLabel(
+    _ value: String,
+    timeZone: TimeZone = .current,
+    locale: Locale = .current
+) -> String {
+    guard value.contains("T") else { return value }
+    let fractional = ISO8601DateFormatter()
+    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    let standard = ISO8601DateFormatter()
+    standard.formatOptions = [.withInternetDateTime]
+    guard let date = fractional.date(from: value) ?? standard.date(from: value) else {
+        return value
+    }
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.timeZone = timeZone
+    formatter.dateStyle = .medium
+    formatter.timeStyle = .short
+    return formatter.string(from: date)
+}
