@@ -159,6 +159,18 @@ def test_recurring_wall_time_uses_first_occurrence_on_dst_fallback():
     assert next_run.utcoffset() == timedelta(hours=-4)
 
 
+def test_recurring_wall_time_does_not_reschedule_past_time_during_second_dst_hour():
+    zone = ZoneInfo("America/New_York")
+    # The second 01:00 is after the first 01:30 in absolute time. Since the
+    # schedule policy uses the first 01:30, the next run must be tomorrow.
+    after = datetime(2027, 11, 7, 1, 0, tzinfo=zone, fold=1)
+    next_run = next_check_in("daily 01:30", after=after)
+    assert next_run is not None
+    assert (next_run.year, next_run.month, next_run.day, next_run.hour, next_run.minute) == (
+        2027, 11, 8, 1, 30
+    )
+
+
 def test_reminders_tool(tmp_path: Path):
     store = ReminderStore(tmp_path / "r.db")
     changes: list[int] = []
