@@ -295,8 +295,9 @@ struct NanoMuseTodayRoom: View {
                         VStack(alignment: .leading, spacing: 7) {
                             Text(item.text).font(.body.weight(.semibold))
                             Text([
-                                item.nextAt.map(clock),
+                                item.nextAt.map { clock($0, timezone: item.timezone) },
                                 item.repeatRule.isEmpty ? nil : item.repeatRule,
+                                item.timezone,
                                 item.kind == "task" ? AppLocalized("Agent routine") : AppLocalized("Reminder")
                             ].compactMap { $0 }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary)
@@ -392,8 +393,9 @@ struct NanoMuseTodayRoom: View {
         catch { errorMessage = todayError(error) }
     }
 
-    private func clock(_ value: String) -> String {
-        todayClockLabel(value)
+    private func clock(_ value: String, timezone: String? = nil) -> String {
+        let zone = timezone.flatMap(TimeZone.init(identifier:)) ?? .current
+        return todayClockLabel(value, timeZone: zone)
     }
 
     private func todayError(_ error: Error) -> String {
