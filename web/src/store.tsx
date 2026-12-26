@@ -36,7 +36,7 @@ import type {
   WsMessage,
 } from "./types";
 
-/** Tab bar: chat · feed · ideas · goals · library. Memory, devices, connections and settings live behind the avatar. */
+/** Tab bar: chat · today · feed · ideas · goals · library. Memory, devices, connections and settings live behind the avatar. */
 export type Tab = "chat" | "today" | "feed" | "ideas" | "goals" | "library" | "memory" | "devices" | "connections" | "channels" | "skills" | "you" | "account" | "coding" | "avatar";
 /**
  * The page this app is framed in (the showcase's simulated phone), when it can be named: the
