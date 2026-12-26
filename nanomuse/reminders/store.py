@@ -20,6 +20,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from nanomuse.goals.store import next_check_in, parse_check_in
 
@@ -37,7 +38,7 @@ def _iso(value: datetime) -> str:
     return value.astimezone(UTC).isoformat(timespec="seconds")
 
 
-def parse_when(value: str) -> datetime | None:
+def parse_when(value: str, timezone: str = "") -> datetime | None:
     """A point in time as the model or the app writes it: ``2026-09-23 18:00``,
     ``2026-09-23T18:00``, with or without seconds or an offset. Naive values are local
     time. ``None`` when it does not parse."""
@@ -50,13 +51,13 @@ def parse_when(value: str) -> datetime | None:
         except ValueError:
             continue
         if parsed.tzinfo is None:
-            parsed = parsed.astimezone()  # local
+            parsed = parsed.replace(tzinfo=ZoneInfo(timezone)) if timezone else parsed.astimezone()
         return parsed
     try:
         parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo else parsed.astimezone()
+    return parsed if parsed.tzinfo else (parsed.replace(tzinfo=ZoneInfo(timezone)) if timezone else parsed.astimezone())
 
 
 @dataclass
@@ -68,6 +69,7 @@ class Reminder:
     status: str
     next_at: str  # ISO UTC; "" once a one-off has fired
     repeat: str  # "" or a cadence spec
+    timezone: str  # IANA timezone for recurring local-time schedules; empty means server local
     created_at: str
     last_fired_at: str
     fired: int
@@ -85,6 +87,7 @@ class Reminder:
             "status": self.status,
             "next_at": self.next_at or None,
             "repeat": self.repeat,
+            "timezone": self.timezone or None,
             "created_at": self.created_at,
             "last_fired_at": self.last_fired_at or None,
             "fired": self.fired,
@@ -124,6 +127,9 @@ class ReminderStore:
             );
             """
         )
+        have = {row["name"] for row in self._conn.execute("PRAGMA table_info(reminders)")}
+        if "timezone" not in have:
+            self._conn.execute("ALTER TABLE reminders ADD COLUMN timezone TEXT NOT NULL DEFAULT ''")
         self._conn.commit()
 
     def close(self) -> None:
@@ -137,6 +143,7 @@ class ReminderStore:
         repeat: str = "",
         kind: str = "remind",
         thread: str = "main",
+        timezone: str = "",
     ) -> Reminder:
         """``at`` for a one-off (any time in the future), ``repeat`` for a routine (the first
         occurrence is computed; ``at`` is ignored). One of the two is required."""
@@ -145,17 +152,24 @@ class ReminderStore:
             raise ValueError("what should the reminder say?")
         kind = kind if kind in KINDS else "remind"
         repeat = (repeat or "").strip().lower()
+        timezone = (timezone or "").strip()
+        zone = None
+        if timezone:
+            try:
+                zone = ZoneInfo(timezone)
+            except (ZoneInfoNotFoundError, ValueError) as exc:
+                raise ValueError(f"unknown IANA timezone {timezone!r}") from exc
         if repeat:
             if parse_check_in(repeat) is None:
                 raise ValueError(
                     f"unknown cadence {repeat!r}; use 'daily 08:00', 'weekdays 07:30', "
                     "'weekly mon 09:00' or 'monthly 1 09:00'"
                 )
-            first = next_check_in(repeat)
+            first = next_check_in(repeat, after=datetime.now(zone) if zone else datetime.now().astimezone())
             if first is None:  # pragma: no cover - the grammar always yields a next time
                 raise ValueError("could not compute the first occurrence")
         else:
-            parsed = parse_when(at)
+            parsed = parse_when(at, timezone)
             if parsed is None:
                 raise ValueError(f"could not read the time {at!r}; use 'YYYY-MM-DD HH:MM'")
             if parsed <= _now() - timedelta(minutes=1):
@@ -165,9 +179,9 @@ class ReminderStore:
             first = parsed
         rid = "r_" + uuid.uuid4().hex[:6]
         self._conn.execute(
-            "INSERT INTO reminders (id,text,kind,thread,status,next_at,repeat,created_at,"
-            "last_fired_at,fired) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (rid, text, kind, thread or "main", "active", _iso(first), repeat, _iso(_now()), "", 0),
+            "INSERT INTO reminders (id,text,kind,thread,status,next_at,repeat,timezone,created_at,"
+            "last_fired_at,fired) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (rid, text, kind, thread or "main", "active", _iso(first), repeat, timezone, _iso(_now()), "", 0),
         )
         self._conn.commit()
         return self.get(rid)  # type: ignore[return-value]
@@ -202,7 +216,8 @@ class ReminderStore:
         if occurrence and item.next_at != occurrence:
             return item
         now = now or _now()
-        nxt = next_check_in(item.repeat, now.astimezone()) if item.repeat else None
+        zone = ZoneInfo(item.timezone) if item.timezone else now.astimezone().tzinfo
+        nxt = next_check_in(item.repeat, now.astimezone(zone)) if item.repeat else None
         self._conn.execute(
             "UPDATE reminders SET next_at = ?, status = ?, last_fired_at = ?, fired = fired + 1 "
             "WHERE id = ?",
@@ -263,6 +278,7 @@ class ReminderStore:
             status=row["status"],
             next_at=row["next_at"],
             repeat=row["repeat"],
+            timezone=row["timezone"] if "timezone" in row.keys() else "",
             created_at=row["created_at"],
             last_fired_at=row["last_fired_at"],
             fired=int(row["fired"]),
