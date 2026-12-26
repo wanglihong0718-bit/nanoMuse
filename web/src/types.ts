@@ -1583,6 +1583,7 @@ export type WsMessage =
   | { kind: "goals" }
   | { kind: "memory" }
   | { kind: "reminders" }
+  | { kind: "tasks" }
   | { kind: "triggers" }
   | { kind: "calendar"; calendar: CalendarData }
   | { kind: "feed_posts" }
