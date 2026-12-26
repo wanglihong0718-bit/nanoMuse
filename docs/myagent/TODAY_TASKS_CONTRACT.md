@@ -1,6 +1,6 @@
 # Personal Agent — Today & Tasks Contract
 
-Status: product/API contract. Android and iOS native Today surfaces are implemented in source; Web companion remains pending. No native build or test has been run yet.
+Status: Android, iOS and Web Today surfaces are implemented in source. Build, typecheck and test verification is still pending.
 Last reviewed: 2026-12-26.
 
 ## Product intent
@@ -72,7 +72,7 @@ The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `n
 - Cross-source automatic task extraction.
 - Autonomous actions without a user-visible trigger, approval boundary or audit trail.
 
-## Implementation status (2026-12-26)\n\n- Android: added a Today tab, authenticated app-server client, calendar/reminder/goal/check-in/follow-up aggregation, refresh, explicit fire/cancel actions, unpaired connection state, and English/Simplified Chinese labels. JVM client tests were added.\n- iOS: added a Today tab, authenticated app-server client using the existing Keychain pairing, the same read aggregation and explicit fire/cancel actions, pairing navigation, and a decoder test.\n- Web: no Today page yet.\n- Static checks so far: Android English/Chinese resource keys have no duplicates and Today UI references resolve.\n- Not verified: Android Gradle build/unit/instrumentation tests, iOS Xcode build/XCTest/simulator/device behavior, and Web typecheck/tests.\n\n## Native and Web integration rules
+## Implementation status (2026-12-26)\n\n- Android: added a Today tab, authenticated app-server client, calendar/reminder/goal/check-in/follow-up aggregation, refresh, explicit fire/cancel actions, unpaired connection state, and English/Simplified Chinese labels. JVM client tests were added.\n- iOS: added a Today tab, authenticated app-server client using the existing Keychain pairing, the same read aggregation and explicit fire/cancel actions, pairing navigation, and a decoder test.\n- Web: added a Today destination and overview screen using the existing same-origin API client; it requests one calendar day and reuses the upcoming/reminder endpoints.\n- Static checks so far: Android English/Chinese resource keys have no duplicates and Today UI references resolve.\n- Not verified: Android Gradle build/unit/instrumentation tests, iOS Xcode build/XCTest/simulator/device behavior, and Web typecheck/tests.\n\n## Native and Web integration rules
 
 - Phone App is the primary experience; Web is a companion.
 - Android and iOS must use the paired Python app-server URL and bearer token, not the Cloud relay URL/provider key.
