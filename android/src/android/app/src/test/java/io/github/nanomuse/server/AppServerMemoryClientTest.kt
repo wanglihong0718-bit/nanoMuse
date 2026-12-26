@@ -96,4 +96,69 @@ class AppServerMemoryClientTest {
             assertEquals("/api/memory/changes/change-1/restore", request.path)
         }
     }
+    @Test
+    fun addAndUpdateSendStructuredMemoryBodies() = runBlocking {
+        MockWebServer().use { server ->
+            repeat(6) {
+                server.enqueue(MockResponse().setBody(if (it % 3 == 0) """{"ok":true,"auth":true}""" else """{"ok":true}"""))
+            }
+            val item = """{"id":"m-1","content":"Prefers tea","category":"preference","created_at":"2026-12-26T08:00:00Z","source":"user","updated_at":""}"""
+            server.enqueue(MockResponse().setBody(item))
+            server.enqueue(MockResponse().setBody(item.replace("Prefers tea", "Prefers green tea").replace("\"updated_at\":\"\"", "\"updated_at\":\"2026-12-26T09:00:00Z\"")))
+            server.start()
+            val client = AppServerMemoryClient()
+            val baseUrl = server.url("/").toString().trimEnd('/')
+
+            val added = client.add(baseUrl, "test-token", "Prefers tea", "preference")
+            assertTrue(added is AppServerMemoryResult.Success)
+            repeat(3) { server.takeRequest() }
+            val addRequest = server.takeRequest()
+            assertEquals("POST", addRequest.method)
+            assertEquals("/api/memory", addRequest.path)
+            assertTrue(addRequest.body.readUtf8().contains("\"content\":\"Prefers tea\""))
+
+            val updated = client.update(baseUrl, "test-token", "m-1", "Prefers green tea", "preference")
+            assertTrue(updated is AppServerMemoryResult.Success)
+            repeat(3) { server.takeRequest() }
+            val updateRequest = server.takeRequest()
+            assertEquals("PATCH", updateRequest.method)
+            assertEquals("/api/memory/m-1", updateRequest.path)
+            assertTrue(updateRequest.body.readUtf8().contains("\"content\":\"Prefers green tea\""))
+        }
+    }
+
+    @Test
+    fun tidyPreviewAndApplyUseDistinctEndpointsAndParseCounts() = runBlocking {
+        MockWebServer().use { server ->
+            repeat(6) {
+                server.enqueue(MockResponse().setBody(if (it % 3 == 0) """{"ok":true,"auth":true}""" else """{"ok":true}"""))
+            }
+            val report = """{"considered":4,"changed":1,"merged":[{"id":"c-1"}],"dropped":[],"skipped":[],"planned":[{"op":"merge","before":["A","B"],"content":"A and B","reason":"duplicates"}],"lines":["merged duplicates"]}"""
+            server.enqueue(MockResponse().setBody(report))
+            server.enqueue(MockResponse().setBody(report))
+            server.start()
+            val client = AppServerMemoryClient()
+            val baseUrl = server.url("/").toString().trimEnd('/')
+
+            val preview = client.previewTidy(baseUrl, "test-token")
+            assertTrue(preview is AppServerMemoryResult.Success)
+            val previewValue = (preview as AppServerMemoryResult.Success).value
+            assertEquals(4, previewValue.considered)
+            assertEquals(1, previewValue.changed)
+            assertEquals(1, previewValue.mergedCount)
+            assertEquals(0, previewValue.droppedCount)
+            repeat(3) { server.takeRequest() }
+            val previewRequest = server.takeRequest()
+            assertEquals("POST", previewRequest.method)
+            assertEquals("/api/memory/tidy?dry_run=1", previewRequest.path)
+
+            val applied = client.tidy(baseUrl, "test-token")
+            assertTrue(applied is AppServerMemoryResult.Success)
+            repeat(3) { server.takeRequest() }
+            val applyRequest = server.takeRequest()
+            assertEquals("POST", applyRequest.method)
+            assertEquals("/api/memory/tidy", applyRequest.path)
+        }
+    }
+
 }
