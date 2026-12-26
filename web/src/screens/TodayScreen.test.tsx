@@ -72,6 +72,14 @@ describe("TodayScreen", () => {
     expect(api.calendar).toHaveBeenCalledWith(1);
   });
 
+  it("prefills the chat when the user wants to add a reminder", async () => {
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const add = screen.root.findAllByType("button").find((button) => renderedButtonText(button) === "Add reminder");
+    expect(add).toBeDefined();
+    await act(async () => { add?.props.onClick(); });
+    expect(store.draft).toHaveBeenCalledWith("Help me set a reminder. Ask me for the details and time you need.");
+  });
+
   it("fires a reminder through the existing API", async () => {
     vi.spyOn(api, "fireReminder").mockResolvedValue(upcoming.reminders[0]);
     await act(async () => { screen = create(createElement(TodayScreen)); });
