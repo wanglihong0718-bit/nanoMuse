@@ -34,6 +34,9 @@ data class StructuredMemoryTidyReport(
     val changed: Int,
     val mergedCount: Int,
     val droppedCount: Int,
+    val plannedMergeCount: Int,
+    val plannedDropCount: Int,
+    val plannedCount: Int,
     val previewLines: List<String>,
 )
 
@@ -137,24 +140,24 @@ class AppServerMemoryClient(
         updatedAt = item.optString("updated_at"),
     )
 
-    private fun parseTidyReport(report: JSONObject) = StructuredMemoryTidyReport(
-        considered = report.optInt("considered"),
-        changed = report.optInt("changed"),
-        mergedCount = report.optJSONArray("merged")?.length() ?: 0,
-        droppedCount = report.optJSONArray("dropped")?.length() ?: 0,
-        previewLines = buildList {
-            val planned = report.optJSONArray("planned") ?: JSONArray()
-            for (i in 0 until planned.length()) {
-                val item = planned.optJSONObject(i) ?: continue
-                val op = item.optString("op")
-                val before = item.optJSONArray("before") ?: JSONArray()
-                val prior = (0 until before.length()).map { before.optString(it) }.joinToString("；")
-                val after = item.optString("content")
-                val reason = item.optString("reason")
-                add(listOf(op, prior, after, reason).filter { it.isNotBlank() }.joinToString(" → "))
-            }
-        },
-    )
+    private fun parseTidyReport(report: JSONObject): StructuredMemoryTidyReport {
+        val planned = report.optJSONArray("planned") ?: JSONArray()
+        val previewLines = report.optJSONArray("lines") ?: JSONArray()
+        return StructuredMemoryTidyReport(
+            considered = report.optInt("considered"),
+            changed = report.optInt("changed"),
+            mergedCount = report.optJSONArray("merged")?.length() ?: 0,
+            droppedCount = report.optJSONArray("dropped")?.length() ?: 0,
+            plannedMergeCount = (0 until planned.length()).count {
+                planned.optJSONObject(it)?.optString("op") == "merge"
+            },
+            plannedDropCount = (0 until planned.length()).count {
+                planned.optJSONObject(it)?.optString("op") == "drop"
+            },
+            plannedCount = planned.length(),
+            previewLines = (0 until previewLines.length()).map { previewLines.optString(it) },
+        )
+    }
 
     suspend fun forget(baseUrl: String, token: String, id: String): AppServerMemoryResult<Unit> =
         request(baseUrl, token, "/api/memory/${encodePathSegment(id)}", method = "DELETE") { Unit }
