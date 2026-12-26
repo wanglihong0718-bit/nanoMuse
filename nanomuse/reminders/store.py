@@ -94,7 +94,7 @@ class Reminder:
         }
 
     def render(self) -> str:
-        when = self.repeat or (self.next_at and _local(self.next_at)) or "(no time)"
+        when = (self.repeat + (f" ({self.timezone})" if self.timezone else "")) or (self.next_at and _local(self.next_at)) or "(no time)"
         what = "remind" if self.kind == "remind" else "do"
         return f"[{self.id}] {when} · {what}: {self.text} ({self.status})"
 
