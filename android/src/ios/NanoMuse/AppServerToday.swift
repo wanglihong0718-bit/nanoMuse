@@ -71,8 +71,9 @@ struct AppServerTodayCheckIn: Decodable, Identifiable, Hashable {
     let title: String
     let at: String
     let cadence: String
+    let timezone: String?
     var id: String { goalId + at }
-    enum CodingKeys: String, CodingKey { case title, at, cadence; case goalId = "goal_id" }
+    enum CodingKeys: String, CodingKey { case title, at, cadence, timezone; case goalId = "goal_id" }
 }
 
 struct AppServerTodayFollowup: Decodable, Identifiable, Hashable {
