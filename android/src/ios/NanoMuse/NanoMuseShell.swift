@@ -997,7 +997,7 @@ struct NanoMuseHomeView: View {
         case .chat:
             EmptyView()
         case .today:
-            NanoMuseTodayRoom(chrome: chrome, onOpenGoals: { tab = .goals })
+            NavigationStack { NanoMuseTodayRoom(chrome: chrome, onOpenGoals: { tab = .goals }) }
         case .memory:
             NavigationStack { MemoryManagementView() }
         case .feed:
@@ -1132,7 +1132,7 @@ enum NanoMuseColumn {
 
 // MARK: - Bottom bar
 
-/// Android's MuseBottomBar: a floating frosted-glass pill a little above the bottom edge, five
+/// Android's MuseBottomBar: a floating frosted-glass pill a little above the bottom edge, seven
 /// glyphs and no labels. The pill is `.ultraThinMaterial` under the shell's surface tone at 55
 /// percent, with a 1 pt hairline; the current tab shows its filled glyph on a soft indicator
 /// capsule that springs across to the tab tapped next, the others stay outlined and muted. The
@@ -1147,7 +1147,7 @@ struct NanoMuseBottomBar: View {
     /// Regular on an iPad: the pill takes the column's width, the composer's.
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    /// The indicator capsule behind the selected glyph, centred in its slot; the six slots share
+    /// The indicator capsule behind the selected glyph, centred in its slot; the seven slots share
     /// the pill's width equally.
     static let tabSize = CGSize(width: 60, height: 46)
     /// The pill's padding above and below the slots.
