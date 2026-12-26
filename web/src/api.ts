@@ -298,10 +298,18 @@ export const api = {
     request<StandaloneTask>(`/api/tasks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
   deleteTask: (id: string) => request<{ ok: boolean }>(`/api/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   goals: () => request<Goal[]>("/api/goals"),
-  createGoal: (body: { title: string; description?: string; steps?: string[]; category?: string; due?: string; check_in?: string }) =>
-    request<Goal>("/api/goals", json(body)),
+  createGoal: (body: { title: string; description?: string; steps?: string[]; category?: string; due?: string; check_in?: string; timezone?: string }) =>
+    request<Goal>("/api/goals", json({ ...body, timezone: body.timezone ?? clientTimezone() })),
   patchGoal: (id: string, patch: Record<string, unknown>) =>
-    request<Goal>(`/api/goals/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    request<Goal>(`/api/goals/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        ...patch,
+        ...(Object.prototype.hasOwnProperty.call(patch, "check_in") && !Object.prototype.hasOwnProperty.call(patch, "timezone")
+          ? { timezone: clientTimezone() }
+          : {}),
+      }),
+    }),
   addStep: (id: string, title: string) => request<Goal>(`/api/goals/${id}/steps`, json({ title })),
   advanceGoal: (id: string) => request<Goal>(`/api/goals/${id}/advance`, { method: "POST" }),
   checkInGoal: (id: string) => request<Goal>(`/api/goals/${id}/check-in`, { method: "POST" }),
