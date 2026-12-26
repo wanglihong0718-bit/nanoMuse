@@ -10614,8 +10614,10 @@ class ChatViewModel(
         // Pre-T122 the prompt embedded `Current time: yyyy-MM-dd HH:mm` mid-base,
         // which guaranteed cache misses across minute boundaries — even a quick
         // follow-up could land on a different minute and pay full ingestion.
-        val today = java.time.LocalDate.now()
+        val localNow = java.time.ZonedDateTime.now()
+        val today = localNow.toLocalDate()
         val dateStr = today.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
+        val timeStr = localNow.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm XXX"))
         val tzId = java.util.TimeZone.getDefault().id
         val lang = context.resources.configuration.locales[0].toLanguageTag()
 
@@ -10815,6 +10817,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         val runtimeContext = """
             Runtime context:
             - Current date: $dateStr ($tzId)
+            - Current local time: $timeStr
             - User's local timezone: $tzId. Resolve relative dates, times, reminders, and recurring schedules in this device timezone; never substitute a server timezone.
             - Device language: $lang
             - minis-model-use models available: $modelUseCount
