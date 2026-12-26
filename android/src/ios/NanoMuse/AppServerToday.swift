@@ -209,6 +209,11 @@ struct AppServerTodayClient {
         _ = try await request("/api/tasks/\(path(id))", method: "PATCH", body: body, credentials: credentials)
     }
 
+    func updateTaskDetails(id: String, title: String, dueAt: String, priority: String, credentials: AppServerCredentials) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["title": title, "due_at": dueAt, "priority": priority])
+        _ = try await request("/api/tasks/\(path(id))", method: "PATCH", body: body, credentials: credentials)
+    }
+
     func setTaskStatus(id: String, status: String, credentials: AppServerCredentials) async throws {
         let body = try JSONSerialization.data(withJSONObject: ["status": status])
         _ = try await request("/api/tasks/\(path(id))", method: "PATCH", body: body, credentials: credentials)
