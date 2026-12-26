@@ -131,6 +131,33 @@ def test_recurring_reminder_keeps_user_wall_clock_time_across_dst(tmp_path: Path
     store.close()
 
 
+def test_recurring_wall_time_normalizes_nonexistent_dst_time_forward():
+    zone = ZoneInfo("America/New_York")
+    # 02:30 does not exist on the 2027 spring-forward date. The policy is to
+    # move it forward by the DST gap to 03:30 local time.
+    after = datetime(2027, 3, 14, 0, 0, tzinfo=zone)
+    next_run = next_check_in("daily 02:30", after=after)
+    assert next_run is not None
+    assert (next_run.year, next_run.month, next_run.day, next_run.hour, next_run.minute) == (
+        2027, 3, 14, 3, 30
+    )
+    assert next_run.utcoffset() == timedelta(hours=-4)
+
+
+def test_recurring_wall_time_uses_first_occurrence_on_dst_fallback():
+    zone = ZoneInfo("America/New_York")
+    # 01:30 occurs twice on the 2027 fall-back date. Use the first occurrence
+    # (fold=0), avoiding an accidental duplicate run in the repeated hour.
+    after = datetime(2027, 11, 7, 0, 0, tzinfo=zone)
+    next_run = next_check_in("daily 01:30", after=after)
+    assert next_run is not None
+    assert (next_run.year, next_run.month, next_run.day, next_run.hour, next_run.minute) == (
+        2027, 11, 7, 1, 30
+    )
+    assert next_run.fold == 0
+    assert next_run.utcoffset() == timedelta(hours=-4)
+
+
 def test_reminders_tool(tmp_path: Path):
     store = ReminderStore(tmp_path / "r.db")
     changes: list[int] = []
