@@ -8,6 +8,7 @@ import os
 import tempfile
 from collections.abc import Callable
 from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pathlib import Path
 from typing import Any
 
@@ -139,6 +140,8 @@ class MuseAgent:
         # message that said (a BCP-47 tag); the language rule names it ahead of the script
         # of one message. "" means no client has said, and the script decides.
         self.ui_language = ""
+        # The IANA timezone last reported by the user's client for this conversation.
+        self.user_timezone = ""
         # Words for this conversation alone, read when the system prompt is built (the first
         # conversation's phase, nanomuse/server/firstrun.py); None or "" adds nothing.
         self.prompt_addendum: Callable[[], str] | None = None
@@ -426,13 +429,26 @@ class MuseAgent:
         )
         if docs_text:
             extra += f"\n{docs_text}\n"
+        if self.user_timezone:
+            try:
+                user_zone = ZoneInfo(self.user_timezone)
+            except (ZoneInfoNotFoundError, ValueError):
+                self.user_timezone = ""
+            else:
+                local_now = datetime.now(user_zone)
+                extra += (
+                    f"\\n## User timezone\\nThe user's current IANA timezone is {self.user_timezone}. "
+                    f"The local date and time is {local_now.strftime('%Y-%m-%d %H:%M (%A, UTC%z)')}. "
+                    "Resolve relative dates and times in this timezone. For recurring reminders, "
+                    "pass this exact IANA timezone to the reminders tool.\\n"
+                )
         addendum = (self.prompt_addendum() if self.prompt_addendum is not None else "").strip()
         if addendum:
             extra += f"\n## This conversation\n{addendum}\n"
         return prompts.SYSTEM_PROMPT.format(
             name=a.name,
             language_rule=language_rule,
-            now=datetime.now().astimezone().strftime("%Y-%m-%d %H:%M (%A, UTC%z)"),
+            now=(datetime.now(ZoneInfo(self.user_timezone)) if self.user_timezone else datetime.now().astimezone()).strftime("%Y-%m-%d %H:%M (%A, UTC%z)"),
             workspace=str(a.workspace.resolve()),
             sentinel_mode=self.settings.sentinel.mode,
             sandbox=self.sandbox_note(),
