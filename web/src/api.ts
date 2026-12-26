@@ -293,6 +293,8 @@ export const api = {
   memory: () => request<MemoryItem[]>("/api/memory"),
   addMemory: (content: string, category: string) =>
     request<MemoryItem>("/api/memory", json({ content, category })),
+  updateMemory: (id: string, content: string, category: string) =>
+    request<MemoryItem>(`/api/memory/${encodeURIComponent(id)}`, { ...json({ content, category }), method: "PATCH" }),
   forgetMemory: (id: string) => request<{ ok: boolean }>(`/api/memory/${id}`, { method: "DELETE" }),
   tidyMemory: () => request<TidyReport>("/api/memory/tidy", { method: "POST" }),
   memoryChanges: (limit = 30) => request<MemoryChange[]>(`/api/memory/changes?limit=${limit}`),
