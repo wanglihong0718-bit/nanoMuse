@@ -369,7 +369,11 @@ struct NanoMuseTodayRoom: View {
                         Button(action: onOpenGoals) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(checkIn.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                                Text("\(clock(checkIn.at)) · \(checkIn.cadence)")
+                                Text(
+                                    [clock(checkIn.at, timezone: checkIn.timezone), checkIn.cadence, checkIn.timezone]
+                                        .compactMap { $0 }
+                                        .joined(separator: " · ")
+                                )
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
