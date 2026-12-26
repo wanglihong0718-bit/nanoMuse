@@ -25,6 +25,8 @@ The first implementation must aggregate existing sources rather than introduce a
 | Repeating routines | `ReminderStore` / `/api/reminders` (`repeat` set) | Recurring agent work or reminders | Existing create, fire, cancel |
 | Goal next steps | `GoalStore` / `/api/upcoming` | Next action for an active long-term goal | Managed by Goals |
 | Goal check-ins | `GoalStore` / `/api/upcoming` | Scheduled progress check-ins | Managed by Goals |
+
+Goal check-in cadence now stores an optional IANA timezone on each goal. New agent-created goals inherit the active conversation's client timezone; REST clients can pass `timezone` on create/update. The scheduler stores the next occurrence in UTC but calculates the cadence in the saved local timezone, including DST transitions. Legacy goals without a timezone retain server-local scheduling until the cadence or timezone is updated. Web, Android and iOS Today views display the check-in in its saved timezone.
 | Agent follow-ups | `MuseService` / `/api/upcoming` | Questions or decisions waiting for the user | Managed by existing follow-up flow |
 | Event/mail/device triggers | trigger store / `/api/upcoming` | Contextual upcoming triggers | Managed by existing trigger flow |
 
