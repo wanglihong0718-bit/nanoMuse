@@ -1144,7 +1144,10 @@ def test_thread_timezone_survives_service_restart(server):
     assert index[0]["user_timezone"] == "Asia/Shanghai"
 
     restarted = MuseService(service.settings, llm=MockLLM([]))
-    assert restarted.threads["main"].agent.user_timezone == "Asia/Shanghai"
+    try:
+        assert restarted.threads["main"].agent.user_timezone == "Asia/Shanghai"
+    finally:
+        client.portal.call(restarted.stop)
 
 
 def test_a_thread_id_cannot_reach_outside_the_threads_folder(server):
