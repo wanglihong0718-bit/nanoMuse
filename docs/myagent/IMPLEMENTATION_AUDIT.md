@@ -314,3 +314,7 @@ Added the first Android and iOS Today surfaces, reusing existing app-server APIs
 
 - Web: added a Today tab/screen using the existing same-origin API client; it aggregates today's calendar events, active reminders/routines, follow-ups, goal next steps and check-ins, with explicit fire/cancel actions. Added Simplified Chinese translations and a one-day calendar query option.
 - Web typecheck/tests/build have not been run; the screen is source-complete only.
+
+- The Today attention section also includes the separate `waiting_followup` item from `/api/upcoming` (pending reply/confirmation), not only the followups array.
+- Each platform now has an “Add reminder” shortcut that opens Chat with a reminder prompt prefilled; the actual reminder is still created through the existing assistant flow.
+- Web Today tests cover aggregation, pending replies, reminder execution and the Chat capture shortcut. Android tests cover pending replies in addition to calendar/reminder/goal parsing and reminder actions; iOS decoding tests include pending-reply data.
