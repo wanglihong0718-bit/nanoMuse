@@ -1578,4 +1578,23 @@
     <string name="nm_memory_category_constraint">约束条件</string>
     <string name="nm_memory_category_general">其他</string>
     <string name="nm_memory_category_approval_feedback">审批反馈</string>
+
+    <string name="nm_memory_add">新增记忆</string>
+    <string name="nm_memory_edit">编辑记忆</string>
+    <string name="nm_memory_add_title">新增一条记忆</string>
+    <string name="nm_memory_edit_title">编辑记忆</string>
+    <string name="nm_memory_content">记忆内容</string>
+    <string name="nm_memory_category">分类</string>
+    <string name="nm_memory_cancel">取消</string>
+    <string name="nm_memory_save">保存</string>
+    <string name="nm_memory_add_success">已新增记忆。</string>
+    <string name="nm_memory_edit_success">记忆已更新，可在变更历史中撤销。</string>
+    <string name="nm_memory_tidy">整理记忆</string>
+    <string name="nm_memory_tidy_nothing">当前没有需要整理的内容。</string>
+    <string name="nm_memory_tidy_preview_title">确认整理记忆</string>
+    <string name="nm_memory_tidy_preview_summary">本次将合并 %1$d 组重复记忆，并移除 %2$d 条无效内容。</string>
+    <string name="nm_memory_tidy_more">还有 %1$d 项变更。</string>
+    <string name="nm_memory_tidy_undo_note">整理后的每项变更都可以在变更历史中撤销。</string>
+    <string name="nm_memory_tidy_apply">确认整理</string>
+    <string name="nm_memory_tidy_done">整理完成：合并 %1$d 组，移除 %2$d 条。</string>
 </resources>
