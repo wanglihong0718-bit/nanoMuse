@@ -1262,14 +1262,15 @@ class MuseService:
         attachments = [self.attachment(path) for path in files or []]
         if not text and not attachments:
             raise ValueError("empty message")
-        once = self.cloud_once() if via == "cloud" else None
-        thread = self.threads.get(thread_id) or self._make_thread(thread_id, thread_id)
         timezone = (timezone or "").strip()
         if timezone:
             try:
                 ZoneInfo(timezone)
             except (ZoneInfoNotFoundError, ValueError) as exc:
                 raise ValueError(f"invalid client timezone: {timezone}") from exc
+        once = self.cloud_once() if via == "cloud" else None
+        thread = self.threads.get(thread_id) or self._make_thread(thread_id, thread_id)
+        if timezone:
             thread.agent.user_timezone = timezone
         thread.updated_at = now_iso()
         if language:
