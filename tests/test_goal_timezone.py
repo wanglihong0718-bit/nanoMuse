@@ -197,6 +197,26 @@ def test_goal_api_accepts_and_updates_check_in_timezone(settings: Settings) -> N
         assert invalid.status_code == 400
 
 
+def test_goal_tool_cannot_remove_timezone_while_check_in_is_active(tmp_path: Path) -> None:
+    store = GoalStore(tmp_path / "goals.db")
+    goal = store.create(
+        "Daily reading",
+        check_in="daily 08:00",
+        timezone="Asia/Shanghai",
+    )
+    tool = Goals(store=store)
+    result = asyncio.run(
+        tool.execute(
+            action="update",
+            goal_id=goal.id,
+            timezone="",
+        )
+    )
+    assert not result.ok
+    assert store.get(goal.id).timezone == "Asia/Shanghai"
+    store.close()
+
+
 def test_goal_tool_and_system_prompt_require_explicit_user_timezone() -> None:
     assert "user's IANA timezone" in Goals.description
     assert "goal `check_in` cadence" in prompts.SYSTEM_PROMPT
