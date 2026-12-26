@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -77,6 +78,27 @@ def test_reminders_fire_once_and_routines_repeat(tmp_path: Path):
     assert store.delete(weekly.id) and store.get(weekly.id) is None
     assert store.list("active") == []
     assert once.render().startswith(f"[{once.id}] ") and "call mum" in once.render()
+    store.close()
+
+
+def test_reminder_store_adds_timezone_column_to_existing_database(tmp_path: Path):
+    path = tmp_path / "legacy.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        """CREATE TABLE reminders (
+            id TEXT PRIMARY KEY, text TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'remind',
+            thread TEXT NOT NULL DEFAULT 'main', status TEXT NOT NULL DEFAULT 'active',
+            next_at TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, last_fired_at TEXT NOT NULL DEFAULT '',
+            fired INTEGER NOT NULL DEFAULT 0
+        )"""
+    )
+    conn.commit()
+    conn.close()
+
+    store = ReminderStore(path)
+    columns = {row["name"] for row in store._conn.execute("PRAGMA table_info(reminders)")}
+    assert "timezone" in columns
     store.close()
 
 
