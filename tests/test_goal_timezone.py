@@ -8,7 +8,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from fastapi.testclient import TestClient
+
+from nanomuse.config import Settings
 from nanomuse.goals import GoalStore
+from nanomuse.llm import MockLLM
+from nanomuse.server import create_app
+from nanomuse.server.service import MuseService
 from nanomuse.tools.goal_tools import Goals
 
 
@@ -129,3 +135,33 @@ def test_goal_tool_inherits_the_active_conversation_timezone(tmp_path: Path) -> 
     assert goal.timezone == "Asia/Shanghai"
     assert "@ Asia/Shanghai" in result.output
     store.close()
+
+
+def test_goal_api_accepts_and_updates_check_in_timezone(settings: Settings) -> None:
+    settings.server.token = "goal-timezone-token"
+    service = MuseService(settings, llm=MockLLM([]))
+    app = create_app(settings, service)
+    with TestClient(app) as client:
+        client.headers["Authorization"] = "Bearer goal-timezone-token"
+        created = client.post(
+            "/api/goals",
+            json={
+                "title": "Daily stretching",
+                "check_in": "daily 08:00",
+                "timezone": "Asia/Shanghai",
+            },
+        )
+        assert created.status_code == 200
+        goal = created.json()
+        assert goal["timezone"] == "Asia/Shanghai"
+        updated = client.patch(
+            f"/api/goals/{goal['id']}",
+            json={"timezone": "America/Los_Angeles"},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["timezone"] == "America/Los_Angeles"
+        invalid = client.patch(
+            f"/api/goals/{goal['id']}",
+            json={"timezone": "Mars/Olympus"},
+        )
+        assert invalid.status_code == 400
