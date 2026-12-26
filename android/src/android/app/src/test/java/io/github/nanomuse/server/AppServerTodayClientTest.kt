@@ -20,7 +20,7 @@ class AppServerTodayClientTest {
             )
             server.enqueue(
                 MockResponse().setBody(
-                    """{"reminders":[{"id":"r-1","text":"Call mum","kind":"remind","status":"active","next_at":"2026-12-26T12:00:00+08:00","repeat":"","timezone":"Asia/Shanghai","fired":0}],"queue":[{"goal_id":"g-1","title":"Learn English","category":"learning","due":"2026-12-31","overdue":false,"next_step":"Practice speaking","progress":{"done":1,"total":4}}],"check_ins":[{"goal_id":"g-1","title":"Learn English","at":"2026-12-26T18:00:00+08:00","cadence":"daily 18:00"}],"followups":[{"id":"fu-1","kind":"goal","goal_id":"g-1","title":"Learn English","due":"2026-12-26","days_until":0,"next_step":"Practice speaking"}],"waiting_followup":{"kind":"waiting","id":"wait-1","subject":"Reply to Alex","quote":"Can you confirm?","sender":"Alex","due":"2026-12-26","time":"15:00","correction":"Need to reply"}}""",
+                    """{"reminders":[{"id":"r-1","text":"Call mum","kind":"remind","status":"active","next_at":"2026-12-26T12:00:00+08:00","repeat":"","timezone":"Asia/Shanghai","fired":0}],"queue":[{"goal_id":"g-1","title":"Learn English","category":"learning","due":"2026-12-31","overdue":false,"next_step":"Practice speaking","progress":{"done":1,"total":4}}],"check_ins":[{"goal_id":"g-1","title":"Learn English","at":"2026-12-26T18:00:00+08:00","cadence":"daily 18:00","timezone":"Asia/Shanghai"}],"followups":[{"id":"fu-1","kind":"goal","goal_id":"g-1","title":"Learn English","due":"2026-12-26","days_until":0,"next_step":"Practice speaking"}],"waiting_followup":{"kind":"waiting","id":"wait-1","subject":"Reply to Alex","quote":"Can you confirm?","sender":"Alex","due":"2026-12-26","time":"15:00","correction":"Need to reply"}}""",
                 ),
             )
             server.enqueue(MockResponse().setBody("""[{"id":"task-1","title":"Buy groceries","description":"","status":"open","priority":"normal","due_at":null}]"""))
@@ -41,6 +41,7 @@ class AppServerTodayClientTest {
             assertEquals("Practice speaking", snapshot.goals.single().nextStep)
             assertEquals(1, snapshot.goals.single().done)
             assertEquals("g-1", snapshot.checkIns.single().goalId)
+            assertEquals("Asia/Shanghai", snapshot.checkIns.single().timezone)
             assertEquals("Learn English", snapshot.followups.first().title)
             assertEquals("Reply to Alex", snapshot.followups.last().title)
             assertTrue(snapshot.followups.last().detail.contains("Need to reply"))
