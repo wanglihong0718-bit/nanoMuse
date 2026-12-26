@@ -131,7 +131,7 @@ class AppServerMemoryClientTest {
     @Test
     fun tidyPreviewAndApplyUseDistinctEndpointsAndParseCounts() = runBlocking {
         MockWebServer().use { server ->
-            val report = """{"considered":4,"changed":1,"merged":[{"id":"c-1"}],"dropped":[],"skipped":[],"planned":[{"op":"merge","before":["A","B"],"content":"A and B","reason":"duplicates"}],"lines":["merged duplicates"]}"""
+            val report = """{"considered":4,"changed":0,"merged":[],"dropped":[],"skipped":[],"planned":[{"op":"merge","before":["A","B"],"content":"A and B","reason":"duplicates"}],"lines":["Would merge duplicates"]}"""
             server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
             server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(MockResponse().setBody(report))
@@ -146,9 +146,12 @@ class AppServerMemoryClientTest {
             assertTrue(preview is AppServerMemoryResult.Success)
             val previewValue = (preview as AppServerMemoryResult.Success).value
             assertEquals(4, previewValue.considered)
-            assertEquals(1, previewValue.changed)
-            assertEquals(1, previewValue.mergedCount)
+            assertEquals(0, previewValue.changed)
+            assertEquals(0, previewValue.mergedCount)
             assertEquals(0, previewValue.droppedCount)
+            assertEquals(1, previewValue.plannedCount)
+            assertEquals(1, previewValue.plannedMergeCount)
+            assertEquals(0, previewValue.plannedDropCount)
             repeat(3) { server.takeRequest() }
             val previewRequest = server.takeRequest()
             assertEquals("POST", previewRequest.method)
