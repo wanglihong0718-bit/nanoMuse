@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from nanomuse.goals import CATEGORIES, GOAL_STATUSES, STEP_STATUSES, GoalStore
@@ -13,7 +14,7 @@ class Goals(BaseTool):
     name: str = "goals"
     description: str = (
         "Manage the user's long-term goals and their step-by-step plans (persisted across sessions). "
-        "Actions: `create` (title, description, steps[], category, due, check_in), "
+        "Actions: `create` (title, description, steps[], category, due, check_in, timezone), "
         "`list` (status, category optional), `get` (goal_id), "
         "`update` (goal_id + any of title, description, category, due, check_in; '' clears), "
         "`update_step` (goal_id, step_index, status, note), `add_step` (goal_id, title), "
@@ -22,7 +23,9 @@ class Goals(BaseTool):
         "`set_status` (goal_id, status: active|paused|done|cancelled), `note` (goal_id, note). "
         "Create a goal whenever the user gives you a multi-step or long-running objective, then "
         "keep steps up to date as you work. Pick the category and, if the user gave one, the "
-        "target date; offer a check-in cadence when a goal is a habit or needs regular nudges."
+        "target date; offer a check-in cadence when a goal is a habit or needs regular nudges. "
+        "Check-in cadence uses the user's IANA timezone from context; pass it as timezone "
+        "(e.g. Asia/Shanghai). If the user's timezone is unknown, ask before scheduling a cadence."
     )
     parameters: dict[str, Any] = {
         "type": "object",
@@ -54,8 +57,12 @@ class Goals(BaseTool):
                 "type": "string",
                 "description": (
                     "Reminder cadence: 'daily 08:00', 'weekdays 07:30', 'weekly mon 09:00', "
-                    "'monthly 1 09:00' (local time), or '' for none."
+                    "'monthly 1 09:00' (goal timezone), or '' for none."
                 ),
+            },
+            "timezone": {
+                "type": "string",
+                "description": "IANA timezone for goal check-ins, e.g. Asia/Shanghai.",
             },
             "step_index": {"type": "integer", "description": "1-based step number."},
             "status": {
@@ -68,6 +75,7 @@ class Goals(BaseTool):
     }
     risk: RiskLevel = RiskLevel.SAFE
     store: GoalStore
+    timezone_of: Callable[[], str] = lambda: ""
 
     def assess(self, args: dict[str, Any]) -> CallAssessment:
         a = super().assess(args)
@@ -89,7 +97,7 @@ class Goals(BaseTool):
         elif action == "update":
             a.risk = RiskLevel.MODERATE
             changed = [
-                k for k in ("title", "description", "category", "due", "check_in") if k in args
+                k for k in ("title", "description", "category", "due", "check_in", "timezone") if k in args
             ]
             detail = f"{gid}: {', '.join(changed)}"
         elif action == "set_status":
@@ -110,6 +118,7 @@ class Goals(BaseTool):
         category: str | None = None,
         due: str | None = None,
         check_in: str | None = None,
+        timezone: str | None = None,
         step_index: int | None = None,
         status: str | None = None,
         note: str | None = None,
@@ -131,6 +140,7 @@ class Goals(BaseTool):
                     category=category or "",
                     due=due or "",
                     check_in=check_in or "",
+                    timezone=timezone or self.timezone_of() or "",
                 )
                 return ToolResult(output=f"Created goal.\n{goal.render()}")
             if action == "list":
@@ -152,6 +162,7 @@ class Goals(BaseTool):
                         category=category,
                         due=due,
                         check_in=check_in,
+                        timezone=timezone,
                     )
                 )
             if action == "update_step":
