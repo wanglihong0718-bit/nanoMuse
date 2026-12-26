@@ -1,0 +1,229 @@
+package io.github.nanomuse.server
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+data class TodayCalendarEvent(
+    val id: String,
+    val title: String,
+    val start: String,
+    val end: String,
+    val allDay: Boolean,
+    val location: String,
+    val calendar: String,
+)
+
+data class TodayReminder(
+    val id: String,
+    val text: String,
+    val kind: String,
+    val status: String,
+    val nextAt: String?,
+    val repeat: String,
+    val fired: Int,
+)
+
+data class TodayGoalItem(
+    val id: String,
+    val title: String,
+    val category: String,
+    val due: String?,
+    val overdue: Boolean,
+    val nextStep: String?,
+    val done: Int,
+    val total: Int,
+)
+
+data class TodayCheckIn(
+    val goalId: String,
+    val title: String,
+    val at: String,
+    val cadence: String,
+)
+
+data class TodaySnapshot(
+    val date: String,
+    val calendarConfigured: Boolean,
+    val calendarError: String?,
+    val events: List<TodayCalendarEvent>,
+    val reminders: List<TodayReminder>,
+    val goals: List<TodayGoalItem>,
+    val checkIns: List<TodayCheckIn>,
+)
+
+sealed interface AppServerTodayResult<out T> {
+    data class Success<T>(val value: T) : AppServerTodayResult<T>
+    data class Failure(val reason: String) : AppServerTodayResult<Nothing>
+}
+
+/** Read-only Today aggregation plus explicit reminder actions, backed by existing server stores. */
+class AppServerTodayClient(
+    private val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(15, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build(),
+) {
+    suspend fun load(baseUrl: String, token: String): AppServerTodayResult<TodaySnapshot> =
+        withContext(Dispatchers.IO) {
+            val pairing = AppServerConnectionClient().check(baseUrl, token)
+            if (pairing !is AppServerConnectionResult.Connected) {
+                return@withContext AppServerTodayResult.Failure(
+                    when ((pairing as? AppServerConnectionResult.Failed)?.reason) {
+                        AppServerConnectionResult.Reason.INVALID_TOKEN -> "token"
+                        AppServerConnectionResult.Reason.AUTHENTICATION_DISABLED -> "auth"
+                        AppServerConnectionResult.Reason.INSECURE_REMOTE_URL -> "https"
+                        AppServerConnectionResult.Reason.INVALID_URL -> "url"
+                        else -> "connection"
+                    },
+                )
+            }
+            try {
+                val base = baseUrl.trim().trimEnd('/')
+                val calendar = getJson("$base/api/calendar?days=1", token)
+                val upcoming = getJson("$base/api/upcoming", token)
+                val reminders = upcoming.optJSONArray("reminders") ?: JSONArray()
+                val queue = upcoming.optJSONArray("queue") ?: JSONArray()
+                val checkIns = upcoming.optJSONArray("check_ins") ?: JSONArray()
+                val events = calendar.optJSONArray("events") ?: JSONArray()
+                AppServerTodayResult.Success(
+                    TodaySnapshot(
+                        date = calendar.optString("today"),
+                        calendarConfigured = calendar.optBoolean("configured", false),
+                        calendarError = calendar.optString("error").takeIf { it.isNotBlank() && it != "null" },
+                        events = (0 until events.length()).mapNotNull { index ->
+                            events.optJSONObject(index)?.let { event ->
+                                val id = event.optString("uid").ifBlank { "event-$index" }
+                                val title = event.optString("summary")
+                                if (title.isBlank()) null else TodayCalendarEvent(
+                                    id = id,
+                                    title = title,
+                                    start = event.optString("start"),
+                                    end = event.optString("end"),
+                                    allDay = event.optBoolean("all_day", false),
+                                    location = event.optString("location"),
+                                    calendar = event.optString("calendar"),
+                                )
+                            }
+                        },
+                        reminders = (0 until reminders.length()).mapNotNull { index ->
+                            reminders.optJSONObject(index)?.let { item ->
+                                val id = item.optString("id")
+                                if (id.isBlank()) null else TodayReminder(
+                                    id = id,
+                                    text = item.optString("text"),
+                                    kind = item.optString("kind"),
+                                    status = item.optString("status"),
+                                    nextAt = item.optString("next_at").takeIf { it.isNotBlank() && it != "null" },
+                                    repeat = item.optString("repeat"),
+                                    fired = item.optInt("fired"),
+                                )
+                            }
+                        },
+                        goals = (0 until queue.length()).mapNotNull { index ->
+                            queue.optJSONObject(index)?.let { item ->
+                                val id = item.optString("goal_id")
+                                if (id.isBlank()) null else {
+                                    val progress = item.optJSONObject("progress") ?: JSONObject()
+                                    TodayGoalItem(
+                                        id = id,
+                                        title = item.optString("title"),
+                                        category = item.optString("category"),
+                                        due = item.optString("due").takeIf { it.isNotBlank() && it != "null" },
+                                        overdue = item.optBoolean("overdue", false),
+                                        nextStep = item.optString("next_step").takeIf { it.isNotBlank() && it != "null" },
+                                        done = progress.optInt("done"),
+                                        total = progress.optInt("total"),
+                                    )
+                                }
+                            }
+                        },
+                        checkIns = (0 until checkIns.length()).mapNotNull { index ->
+                            checkIns.optJSONObject(index)?.let { item ->
+                                val id = item.optString("goal_id")
+                                if (id.isBlank()) null else TodayCheckIn(
+                                    goalId = id,
+                                    title = item.optString("title"),
+                                    at = item.optString("at"),
+                                    cadence = item.optString("cadence"),
+                                )
+                            }
+                        },
+                    ),
+                )
+            } catch (_: IOException) {
+                AppServerTodayResult.Failure("connection")
+            } catch (_: Exception) {
+                AppServerTodayResult.Failure("server")
+            }
+        }
+
+    suspend fun fire(baseUrl: String, token: String, id: String): AppServerTodayResult<TodayReminder> =
+        mutate(baseUrl, token, "/api/reminders/${encode(id)}/fire", "POST") { item ->
+            parseReminder(JSONObject(item))
+        }
+
+    suspend fun cancel(baseUrl: String, token: String, id: String): AppServerTodayResult<TodayReminder> =
+        mutate(baseUrl, token, "/api/reminders/${encode(id)}", "DELETE") { item ->
+            parseReminder(JSONObject(item))
+        }
+
+    private suspend fun <T> mutate(
+        baseUrl: String,
+        token: String,
+        path: String,
+        method: String,
+        parse: (String) -> T,
+    ): AppServerTodayResult<T> = withContext(Dispatchers.IO) {
+        val pairing = AppServerConnectionClient().check(baseUrl, token)
+        if (pairing !is AppServerConnectionResult.Connected) {
+            return@withContext AppServerTodayResult.Failure("connection")
+        }
+        try {
+            val request = Request.Builder()
+                .url(baseUrl.trim().trimEnd('/') + path)
+                .header("Authorization", "Bearer $token")
+                .apply { if (method == "POST") post(okhttp3.RequestBody.create(null, ByteArray(0))) else delete() }
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (response.code == 401 || response.code == 403) return@withContext AppServerTodayResult.Failure("token")
+                if (!response.isSuccessful) return@withContext AppServerTodayResult.Failure("server")
+                AppServerTodayResult.Success(parse(response.body?.string().orEmpty()))
+            }
+        } catch (_: IOException) {
+            AppServerTodayResult.Failure("connection")
+        } catch (_: Exception) {
+            AppServerTodayResult.Failure("server")
+        }
+    }
+
+    private fun getJson(url: String, token: String): JSONObject {
+        val request = Request.Builder().url(url).header("Authorization", "Bearer $token").get().build()
+        http.newCall(request).execute().use { response ->
+            if (response.code == 401 || response.code == 403) throw SecurityException("unauthorized")
+            if (!response.isSuccessful) throw IOException("server error")
+            return JSONObject(response.body?.string().orEmpty())
+        }
+    }
+
+    private fun parseReminder(item: JSONObject) = TodayReminder(
+        id = item.optString("id"),
+        text = item.optString("text"),
+        kind = item.optString("kind"),
+        status = item.optString("status"),
+        nextAt = item.optString("next_at").takeIf { it.isNotBlank() && it != "null" },
+        repeat = item.optString("repeat"),
+        fired = item.optInt("fired"),
+    )
+
+    private fun encode(value: String): String =
+        java.net.URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
+}
