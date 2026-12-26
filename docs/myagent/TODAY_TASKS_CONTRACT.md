@@ -49,6 +49,7 @@ The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `n
 ### Today overview
 
 - Date header and refresh action.
+- Standalone checklist tasks with create, complete and reopen actions.
 - Agenda grouped into Today / Later, with local-time display.
 - Calendar events shown as read-only context.
 - Reminder and routine cards show next time, repeat cadence and active/done state.
@@ -67,7 +68,7 @@ The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `n
 
 ### Explicitly deferred
 
-- A separate checklist-task entity with complete/reopen/edit operations.
+- Task due-date notifications and task-specific reminders; standalone checklist status is user-managed and does not schedule work.
 - Two-way calendar event editing.
 - Cross-source automatic task extraction.
 - Autonomous actions without a user-visible trigger, approval boundary or audit trail.
