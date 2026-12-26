@@ -108,6 +108,15 @@ A person who wants a phone-based assistant to understand natural-language and vo
 - Today aggregates today's calendar events, active reminders/routines, proactive follow-ups (including waiting replies), goal next steps and check-ins.
 - Existing reminder fire/cancel endpoints are reused. “Run now” hands the reminder/routine to the agent; it is not presented as user task completion.
 - All three surfaces reuse existing runtime stores and API contracts; no second scheduler or Today database was introduced.
-- A separate checklist-task entity with complete/reopen/edit operations remains out of scope for this slice. Calendar editing is also not included.
+- Standalone checklist Tasks now have a separate SQLite store and authenticated REST API, with create/edit/complete/reopen/delete operations across Web, Android and iOS. Tasks remain separate from Goals and scheduled Reminders. Calendar editing is not included.
 - Source-level implementation and automated tests have been added, but platform builds and test suites have not yet been run. Do not describe this release as validated until Android, iOS and Web checks pass.
 
+
+
+### Additional implementation status (2026-12-26)
+
+- Task due dates and priorities can be created and edited in Web, Android and iOS; a due date is a deadline only and does not schedule a notification.
+- Natural-language tool guidance now distinguishes plain to-dos/deadlines from explicit time-based reminders and scheduled agent work, with Chinese and English examples.
+- Existing ReminderStore, scheduler and delivery outbox are reused for reminders; no duplicate reminder infrastructure is introduced.
+- The acceptance matrix is documented in `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
+- Automated tests, Web checks, Android Gradle build/tests, iOS build/XCTest, and physical-device validation remain unexecuted in the current environment. The implementation is source-committed but not runtime-verified.
