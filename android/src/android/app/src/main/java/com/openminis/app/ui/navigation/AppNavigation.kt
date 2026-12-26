@@ -89,6 +89,7 @@ object Routes {
     const val SESSION_LIST = "sessions"
     const val CHAT = "chat/{sessionId}"
     const val SETTINGS = "settings"
+    const val APP_SERVER_CONNECTION = "app_server_connection"
     const val PROVIDER_LIST = "providers"
     const val ADD_PROVIDER = "add_provider"
     // nanoMuse: the same form, pre-filled for a known vendor (`bailian` = Alibaba Cloud Bailian)
@@ -841,6 +842,7 @@ fun AppNavigation(
                 onDataControlsClick = { navController.safeNavigate(io.github.nanomuse.ui.cloud.ROUTE_DATA_CONTROLS) }, // nanoMuse
                 onLockSettingsClick = { navController.safeNavigate(io.github.nanomuse.ui.guard.ROUTE_LOCK_SETTINGS) }, // nanoMuse
                 onNetworkClick = { navController.safeNavigate(io.github.nanomuse.ui.net.ROUTE_NETWORK) }, // nanoMuse
+                onAppServerClick = { navController.safeNavigate(Routes.APP_SERVER_CONNECTION) },
                 onComputersClick = { navController.safeNavigate(io.github.nanomuse.ui.reach.ROUTE_COMPUTERS) }, // nanoMuse
                 onCodingClick = { navController.safeNavigate(io.github.nanomuse.ui.coding.ROUTE_CODING) }, // nanoMuse
                 onConnectorsClick = { navController.safeNavigate(io.github.nanomuse.ui.connectors.ROUTE_CONNECTORS) }, // nanoMuse
@@ -1515,6 +1517,10 @@ fun AppNavigation(
                 initCommand = initCommand,
                 sessionId = sessionId,
             )
+        }
+
+        composable(Routes.APP_SERVER_CONNECTION) {
+            io.github.nanomuse.server.AppServerConnectionScreen(onBack = { navController.safePopBackStack() })
         }
 
         composable(Routes.MEMORY) {

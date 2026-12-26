@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -1087,12 +1088,22 @@ def test_signed_links_open_one_file_for_a_while(server, settings: Settings):
 
 # ----------------------------------------------------------------------------- side chats
 def test_side_chats_are_isolated(server):
-    client, _, llm = server
+    client, service, llm = server
     t = client.post("/api/threads", json={"title": "Trip"}).json()
     assert t["title"] == "Trip"
+    bad_timezone = client.post(
+        f"/api/threads/{t['id']}/send",
+        json={"text": "bad timezone", "timezone": "Mars/Olympus"},
+    )
+    assert bad_timezone.status_code == 400
     llm.script.append(LLMResponse(content="side reply"))
-    client.post(f"/api/threads/{t['id']}/send", json={"text": "side question"})
+    client.post(
+        f"/api/threads/{t['id']}/send",
+        json={"text": "side question", "timezone": "Asia/Shanghai"},
+    )
     wait_for(lambda: events_of(client, t["id"], "assistant"))
+    assert service.threads[t["id"]].agent.user_timezone == "Asia/Shanghai"
+    assert "Asia/Shanghai" in llm.calls[-1]["messages"][0].content
     assert events_of(client, "main") == []
     assert (
         client.patch(f"/api/threads/{t['id']}", json={"title": "Kyoto trip"}).json()["title"]
@@ -1101,6 +1112,42 @@ def test_side_chats_are_isolated(server):
     assert client.delete("/api/threads/main").status_code == 400
     assert client.delete(f"/api/threads/{t['id']}").status_code == 200
     assert client.get(f"/api/threads/{t['id']}/events").status_code == 404
+
+
+def test_websocket_chat_applies_client_timezone(server):
+    client, service, llm = server
+    llm.script.append(LLMResponse(content="hello"))
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"kind": "auth", "token": "secret-token"})
+        assert ws.receive_json()["kind"] == "hello"
+        ws.send_json({
+            "kind": "send",
+            "thread": "main",
+            "text": "What time is it here?",
+            "timezone": "America/Los_Angeles",
+        })
+        wait_for(lambda: events_of(client, "main", "assistant"))
+    assert service.threads["main"].agent.user_timezone == "America/Los_Angeles"
+    assert "America/Los_Angeles" in llm.calls[-1]["messages"][0].content
+
+
+def test_thread_timezone_survives_service_restart(server):
+    client, service, llm = server
+    llm.script.append(LLMResponse(content="hello"))
+    response = client.post(
+        "/api/threads/main/send",
+        json={"text": "Use my local time", "timezone": "Asia/Shanghai"},
+    )
+    assert response.status_code == 200
+    wait_for(lambda: events_of(client, "main", "assistant"))
+    index = json.loads((service.threads_dir / "index.json").read_text("utf-8"))
+    assert next(m for m in index if m["id"] == "main")["user_timezone"] == "Asia/Shanghai"
+
+    restarted = MuseService(service.settings, llm=MockLLM([]))
+    try:
+        assert restarted.threads["main"].agent.user_timezone == "Asia/Shanghai"
+    finally:
+        client.portal.call(restarted.stop)
 
 
 def test_a_thread_id_cannot_reach_outside_the_threads_folder(server):
@@ -2476,7 +2523,7 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     side = client.post("/api/threads", json={"title": "Errands"}).json()
 
     # the agent sets one from a side chat: the tool binds it to that chat
-    soon = (datetime.now().astimezone() + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
+    soon = (datetime.now(ZoneInfo("Asia/Shanghai")) + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M")
     llm.script.extend(
         [
             LLMResponse(
@@ -2486,10 +2533,14 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
             LLMResponse(content="Done — I'll remind you at six."),
         ]
     )
-    client.post(f"/api/threads/{side['id']}/send", json={"text": "remind me at six to call mum"})
+    client.post(
+        f"/api/threads/{side['id']}/send",
+        json={"text": "remind me at six to call mum", "timezone": "Asia/Shanghai"},
+    )
     wait_idle(service, side["id"])
     items = client.get("/api/reminders").json()
     assert len(items) == 1 and items[0]["thread"] == side["id"] and items[0]["kind"] == "remind"
+    assert items[0]["timezone"] == "Asia/Shanghai"
     assert items[0]["status"] == "active" and items[0]["repeat"] == ""
     upcoming = client.get("/api/upcoming").json()
     assert [r["id"] for r in upcoming["reminders"]] == [items[0]["id"]]
@@ -2499,10 +2550,16 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     assert client.post("/api/reminders", json={"text": "x"}).status_code == 400
     r = client.post(
         "/api/reminders",
-        json={"text": "summarise unread email", "repeat": "weekdays 07:30", "kind": "task"},
+        json={
+            "text": "summarise unread email",
+            "repeat": "weekdays 07:30",
+            "kind": "task",
+            "timezone": "Asia/Shanghai",
+        },
     )
     assert r.status_code == 200 and r.json()["repeat"] == "weekdays 07:30"
     routine = r.json()
+    assert routine["timezone"] == "Asia/Shanghai"
     assert routine["thread"] == "main"
 
     # its time comes: the reminder is delivered in the chat it was set from, as a run
@@ -2524,6 +2581,7 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     fired = client.post(f"/api/reminders/{items[0]['id']}/fire").json()
     assert fired["status"] == "active" and fired["fired"] == 0, "claim is not completion"
     wait_idle(service, side["id"])
+    assert "Asia/Shanghai" in llm.calls[-1]["messages"][0].content
     fired = client.get("/api/reminders?all=1").json()[-1]
     assert fired["status"] == "done" and fired["fired"] == 1 and fired["next_at"] is None
     notice = [e for e in events_of(client, side["id"], "notice") if e.get("source") == "reminder"]
@@ -2574,6 +2632,53 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     statuses = {r["id"]: r["status"] for r in client.get("/api/upcoming").json()["reminders"]}
     assert statuses == {items[0]["id"]: "done", routine["id"]: "cancelled"}
     assert client.get("/api/reminders").json() == []
+
+
+
+def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
+    client, service, llm = server
+    due = (datetime.now().astimezone() + timedelta(days=1)).replace(microsecond=0).isoformat()
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc(
+                        "tasks",
+                        action="create",
+                        title="Submit the report",
+                        due_at=due,
+                        priority="high",
+                    )
+                ]
+            ),
+            LLMResponse(content="Added the report to your tasks."),
+        ]
+    )
+    client.post("/api/threads/main/send", json={"text": "Add the report to my task list."})
+    wait_idle(service)
+    items = client.get("/api/tasks?all=1").json()
+    assert len(items) == 1
+    item = items[0]
+    assert item["title"] == "Submit the report"
+    assert item["source"] == "agent"
+    assert item["priority"] == "high"
+    assert item["due_at"] == due
+    assert item["status"] == "open"
+
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc("tasks", action="update", task_id=item["id"], status="done")
+                ]
+            ),
+            LLMResponse(content="Marked the report as complete."),
+        ]
+    )
+    client.post("/api/threads/main/send", json={"text": "I submitted the report."})
+    wait_idle(service)
+    updated = client.get("/api/tasks?all=1").json()[0]
+    assert updated["status"] == "done" and updated["completed_at"]
 
 
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):

@@ -693,3 +693,12 @@ def test_language_name_from_tags():
     assert language_name("in") == language_name("id") == "Indonesian"
     assert language_name("") == language_name("tlh") == language_name("x" * 40) == ""
     assert language_name("en; drop table") == ""
+
+
+async def test_personal_agent_guidance_is_in_system_prompt(settings: Settings):
+    agent, llm, *_ = make_agent(settings, [LLMResponse(content="Ready")])
+    await agent.run("Help me plan my day.")
+    system_prompt = llm.calls[0]["messages"][0].content
+    assert "Silently identify the request's primary intent" in system_prompt
+    assert "Treat a memory as a candidate only when it is likely to remain useful" in system_prompt
+    assert "Proactive assistance must be bounded and explainable" in system_prompt

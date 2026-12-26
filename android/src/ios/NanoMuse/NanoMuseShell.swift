@@ -35,12 +35,14 @@ enum NanoMuseShellPrefs {
 // MARK: - Tabs
 
 enum NanoMuseTab: String, CaseIterable, Identifiable {
-    case chat, feed, ideas, goals, library
+    case chat, today, memory, feed, ideas, goals, library
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .chat: return AppLocalized("tab.chat") // its own key: 聊天 as on Android, not upstream's 闲聊
+        case .today: return AppLocalized("Today")
+        case .memory: return AppLocalized("Memory")
         case .feed: return AppLocalized("Feed")
         case .ideas: return AppLocalized("Ideas")
         case .goals: return AppLocalized("Goals")
@@ -51,6 +53,8 @@ enum NanoMuseTab: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .chat: return "bubble.left"
+        case .today: return "calendar"
+        case .memory: return "book.closed"
         case .feed: return "doc.text"
         case .ideas: return "lightbulb"
         case .goals: return "checkmark.square"
@@ -61,6 +65,8 @@ enum NanoMuseTab: String, CaseIterable, Identifiable {
     var selectedSymbol: String {
         switch self {
         case .chat: return "bubble.left.fill"
+        case .today: return "calendar.circle.fill"
+        case .memory: return "book.closed.fill"
         case .feed: return "doc.text.fill"
         case .ideas: return "lightbulb.fill"
         case .goals: return "checkmark.square.fill"
@@ -990,6 +996,10 @@ struct NanoMuseHomeView: View {
         switch tab {
         case .chat:
             EmptyView()
+        case .today:
+            NavigationStack { NanoMuseTodayRoom(chrome: chrome, onOpenGoals: { tab = .goals }, onCreateReminder: { prefillMainChat(AppLocalized("Help me set a reminder. Ask me for the details and time you need.")) }) }
+        case .memory:
+            NavigationStack { MemoryManagementView() }
         case .feed:
             NanoMuseFeedRoom(
                 chrome: chrome,
@@ -1122,7 +1132,7 @@ enum NanoMuseColumn {
 
 // MARK: - Bottom bar
 
-/// Android's MuseBottomBar: a floating frosted-glass pill a little above the bottom edge, five
+/// Android's MuseBottomBar: a floating frosted-glass pill a little above the bottom edge, seven
 /// glyphs and no labels. The pill is `.ultraThinMaterial` under the shell's surface tone at 55
 /// percent, with a 1 pt hairline; the current tab shows its filled glyph on a soft indicator
 /// capsule that springs across to the tab tapped next, the others stay outlined and muted. The
@@ -1137,7 +1147,7 @@ struct NanoMuseBottomBar: View {
     /// Regular on an iPad: the pill takes the column's width, the composer's.
     @Environment(\.horizontalSizeClass) private var sizeClass
 
-    /// The indicator capsule behind the selected glyph, centred in its slot; the five slots share
+    /// The indicator capsule behind the selected glyph, centred in its slot; the seven slots share
     /// the pill's width equally.
     static let tabSize = CGSize(width: 60, height: 46)
     /// The pill's padding above and below the slots.

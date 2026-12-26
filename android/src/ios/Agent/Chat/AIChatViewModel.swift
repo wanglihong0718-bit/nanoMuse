@@ -1827,6 +1827,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     // inside baseSystemPrompt, so a time/language/model-count change preserves the static prefix.
     private var runtimeContextFragment: String {
         "Current time (approximate): \(approximateTimeString) (\(TimeZone.current.identifier)). "
+            + "The user's local timezone is \(TimeZone.current.identifier); resolve relative dates, times, reminders, and recurring schedules in this timezone, never a server timezone. "
             + "Device languages: \((UserDefaults.standard.object(forKey: "AppleLanguages") as? [String] ?? Locale.preferredLanguages).joined(separator: ", ")).\n\n"
             + "You have \(ProviderConfigStore.shared.resolvedAgentLoopEntries.count) model(s) available. "
     }

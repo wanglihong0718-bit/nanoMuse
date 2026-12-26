@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
+from nanomuse.goals.store import next_check_in
 from nanomuse.reminders import ReminderStore, parse_when
 from nanomuse.schema import RiskLevel
 from nanomuse.tools import Reminders
@@ -18,6 +21,8 @@ def test_parse_when_reads_what_the_model_writes():
     assert parse_when("2026-09-23 18:00:30") == datetime(2026, 9, 23, 18, 0, 30, tzinfo=tz)
     # an explicit offset is kept
     assert parse_when("2026-09-23T18:00:00+02:00").utcoffset() == timedelta(hours=2)
+    shanghai = parse_when("2026-09-23 18:00", "Asia/Shanghai")
+    assert shanghai == datetime(2026, 9, 23, 18, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
     assert parse_when("tomorrow at six") is None
     assert parse_when("") is None
 
@@ -77,6 +82,95 @@ def test_reminders_fire_once_and_routines_repeat(tmp_path: Path):
     store.close()
 
 
+def test_reminder_store_adds_timezone_column_to_existing_database(tmp_path: Path):
+    path = tmp_path / "legacy.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        """CREATE TABLE reminders (
+            id TEXT PRIMARY KEY, text TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'remind',
+            thread TEXT NOT NULL DEFAULT 'main', status TEXT NOT NULL DEFAULT 'active',
+            next_at TEXT NOT NULL DEFAULT '', repeat TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, last_fired_at TEXT NOT NULL DEFAULT '',
+            fired INTEGER NOT NULL DEFAULT 0
+        )"""
+    )
+    conn.commit()
+    conn.close()
+
+    store = ReminderStore(path)
+    columns = {row["name"] for row in store._conn.execute("PRAGMA table_info(reminders)")}
+    assert "timezone" in columns
+    store.close()
+
+
+def test_recurring_reminder_keeps_user_wall_clock_time_across_dst(tmp_path: Path):
+    store = ReminderStore(tmp_path / "timezone.db")
+    zone = ZoneInfo("America/New_York")
+    item = store.create("daily briefing", repeat="daily 08:00", timezone="America/New_York")
+    assert item.timezone == "America/New_York"
+    assert datetime.fromisoformat(item.next_at).astimezone(zone).hour == 8
+
+    # Simulate the spring-forward occurrence: the next run must still be 08:00 locally,
+    # even though the UTC offset changes from -05:00 to -04:00.
+    occurrence = datetime(2027, 3, 7, 8, 0, tzinfo=zone).astimezone(UTC).isoformat(
+        timespec="seconds"
+    )
+    store._conn.execute("UPDATE reminders SET next_at = ? WHERE id = ?", (occurrence, item.id))
+    store._conn.commit()
+    fired = store.mark_fired(
+        item.id,
+        datetime(2027, 3, 7, 8, 0, 30, tzinfo=zone).astimezone(UTC),
+        occurrence=occurrence,
+    )
+    assert fired is not None
+    next_local = datetime.fromisoformat(fired.next_at).astimezone(zone)
+    assert (next_local.year, next_local.month, next_local.day, next_local.hour) == (2027, 3, 8, 8)
+    assert next_local.utcoffset() == timedelta(hours=-4)
+
+    with pytest.raises(ValueError, match="unknown IANA timezone"):
+        store.create("bad zone", repeat="daily 08:00", timezone="Mars/Olympus")
+    store.close()
+
+
+def test_recurring_wall_time_normalizes_nonexistent_dst_time_forward():
+    zone = ZoneInfo("America/New_York")
+    # 02:30 does not exist on the 2027 spring-forward date. The policy is to
+    # move it forward by the DST gap to 03:30 local time.
+    after = datetime(2027, 3, 14, 0, 0, tzinfo=zone)
+    next_run = next_check_in("daily 02:30", after=after)
+    assert next_run is not None
+    assert (next_run.year, next_run.month, next_run.day, next_run.hour, next_run.minute) == (
+        2027, 3, 14, 3, 30
+    )
+    assert next_run.utcoffset() == timedelta(hours=-4)
+
+
+def test_recurring_wall_time_uses_first_occurrence_on_dst_fallback():
+    zone = ZoneInfo("America/New_York")
+    # 01:30 occurs twice on the 2027 fall-back date. Use the first occurrence
+    # (fold=0), avoiding an accidental duplicate run in the repeated hour.
+    after = datetime(2027, 11, 7, 0, 0, tzinfo=zone)
+    next_run = next_check_in("daily 01:30", after=after)
+    assert next_run is not None
+    assert (next_run.year, next_run.month, next_run.day, next_run.hour, next_run.minute) == (
+        2027, 11, 7, 1, 30
+    )
+    assert next_run.fold == 0
+    assert next_run.utcoffset() == timedelta(hours=-4)
+
+
+def test_recurring_wall_time_does_not_reschedule_past_time_during_second_dst_hour():
+    zone = ZoneInfo("America/New_York")
+    # The second 01:00 is after the first 01:30 in absolute time. Since the
+    # schedule policy uses the first 01:30, the next run must be tomorrow.
+    after = datetime(2027, 11, 7, 1, 0, tzinfo=zone, fold=1)
+    next_run = next_check_in("daily 01:30", after=after)
+    assert next_run is not None
+    assert (next_run.year, next_run.month, next_run.day, next_run.hour, next_run.minute) == (
+        2027, 11, 8, 1, 30
+    )
+
+
 def test_reminders_tool(tmp_path: Path):
     store = ReminderStore(tmp_path / "r.db")
     changes: list[int] = []
@@ -97,9 +191,16 @@ def test_reminders_tool(tmp_path: Path):
     assert item.thread == "t_9" and item.kind == "remind"
 
     r = run(
-        tool.execute(action="create", text="check the weather", repeat="daily 07:00", kind="task")
+        tool.execute(
+            action="create",
+            text="check the weather",
+            repeat="daily 07:00",
+            kind="task",
+            timezone="Asia/Shanghai",
+        )
     )
     assert r.ok and r.output.startswith("Routine set.")
+    assert any(item.timezone == "Asia/Shanghai" for item in store.list("active"))
     r = run(tool.execute(action="list"))
     assert "call mum" in r.output and "daily 07:00" in r.output
     r = run(tool.execute(action="cancel", reminder_id=item.id))

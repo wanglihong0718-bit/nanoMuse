@@ -1,4 +1,4 @@
-import { Brain, Loader2, Plus, Sparkles, Trash2, Undo2 } from "lucide-react";
+import { Brain, Loader2, Plus, Sparkles, Trash2, Undo2, Pencil, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { PageBar } from "../components/BackBar";
@@ -19,6 +19,7 @@ export function MemoryScreen() {
   const [changes, setChanges] = useState<MemoryChange[]>([]);
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("profile");
+  const [editing, setEditing] = useState<MemoryItem | null>(null);
   const [adding, setAdding] = useState(false);
   const [tidying, setTidying] = useState(false);
   const name = state.profile?.name ?? "nanoMuse";
@@ -64,8 +65,11 @@ export function MemoryScreen() {
     if (!content.trim()) return;
     setAdding(true);
     try {
-      await api.addMemory(content.trim(), category);
+      if (editing) await api.updateMemory(editing.id, content.trim(), category);
+      else await api.addMemory(content.trim(), category);
       setContent("");
+      setCategory("profile");
+      setEditing(null);
       await load();
     } catch (e) {
       toast((e as Error).message);
@@ -140,6 +144,7 @@ export function MemoryScreen() {
 
       <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-5">
         <div className="rounded-3xl bg-surface border border-border/70 shadow-sm p-3.5 space-y-2.5">
+          {editing && <div className="text-[12px] font-medium text-accent">{t("Editing memory")}</div>}
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -160,15 +165,27 @@ export function MemoryScreen() {
                   {t(c)}
                 </option>
               ))}
+              {editing && !CATEGORIES.includes(editing.category) && (
+                <option value={editing.category}>{editing.category}</option>
+              )}
             </select>
             <div className="flex-1" />
+            {editing && (
+              <button
+                type="button"
+                onClick={() => { setEditing(null); setContent(""); setCategory("profile"); }}
+                className="rounded-2xl bg-surface-2 px-3 py-2 text-[13px] flex items-center gap-1"
+              >
+                <X size={14} /> {t("Cancel")}
+              </button>
+            )}
             <button
               type="button"
               disabled={!content.trim() || adding}
               onClick={() => void add()}
               className="rounded-2xl bg-accent text-accent-fg px-3.5 py-2 text-[14px] font-medium flex items-center gap-1.5 disabled:opacity-50"
             >
-              <Plus size={16} /> {t("Remember")}
+              {editing ? <Pencil size={16} /> : <Plus size={16} />} {editing ? t("Save changes") : t("Remember")}
             </button>
           </div>
         </div>
@@ -214,6 +231,14 @@ export function MemoryScreen() {
                       {m.updated_at ? ` · ${t("updated {when}", { when: relativeTime(m.updated_at) })}` : ""}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    aria-label={t("Edit memory")}
+                    onClick={() => { setEditing(m); setContent(m.content); setCategory(m.category); }}
+                    className="p-1.5 text-muted hover:text-accent"
+                  >
+                    <Pencil size={16} />
+                  </button>
                   <button type="button" aria-label={t("Forget")} onClick={() => void forget(m)} className="p-1.5 text-muted hover:text-rose-500">
                     <Trash2 size={17} />
                   </button>

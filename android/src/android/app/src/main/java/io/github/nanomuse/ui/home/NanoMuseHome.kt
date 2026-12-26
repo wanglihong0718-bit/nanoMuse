@@ -88,6 +88,8 @@ import io.github.nanomuse.ui.header.openSoulSettings
 import io.github.nanomuse.ui.header.rememberNanoMuseStatusLine
 import io.github.nanomuse.ui.ideas.IdeasTab
 import io.github.nanomuse.ui.library.LibraryTab
+import io.github.nanomuse.ui.memory.MemoryTab
+import io.github.nanomuse.ui.today.TodayTab
 import io.github.nanomuse.ui.onboarding.FirstRunSetup
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -97,7 +99,7 @@ import java.util.UUID
 
 /**
  * nanoMuse's home, in Muse's shape: the app opens on a conversation, not a list. A bottom bar
- * switches between the chat and the Ideas / Goals / Library pages, a drawer holds the main chat
+ * switches between Chat, Memory, Feed, Ideas, Goals and Library, a drawer holds the main chat
  * and the side chats, and everything that used to be the OpenMinis session list is one tap
  * further in (the archive glyph in the drawer). Rendered by `Routes.SESSION_LIST` in compact
  * windows; wide windows keep the upstream list/detail split.
@@ -563,6 +565,13 @@ fun NanoMuseHome(
                                 )
                             }
                             when (page) {
+                                HomeTab.TODAY -> TodayTab(
+                                    header = header,
+                                    onConfigureServer = { navController.safeNavigate(Routes.APP_SERVER_CONNECTION) },
+                                    onOpenGoals = { tab = HomeTab.GOALS },
+                                    onCreateReminder = { HomeBus.prefillComposer("帮我设置一个提醒，请先询问提醒内容和时间。") },
+                                    bottomInset = bottom,
+                                )
                                 HomeTab.FEED -> FeedTab(
                                     header = header,
                                     onDiscuss = { discussPost(it) },
@@ -584,6 +593,12 @@ fun NanoMuseHome(
                                     onEditRoutine = { navController.safeNavigate(Routes.scheduledTaskEdit(it)) },
                                     onRoutineRuns = { navController.safeNavigate(Routes.scheduledTaskRuns(it)) },
                                     onAllRoutines = { navController.safeNavigate(Routes.SCHEDULED_TASKS) },
+                                    bottomInset = bottom,
+                                )
+                                HomeTab.MEMORY -> MemoryTab(
+                                    header = header,
+                                    memoryRepository = memoryRepository,
+                                    onConfigureServer = { navController.safeNavigate(Routes.APP_SERVER_CONNECTION) },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.LIBRARY -> LibraryTab(

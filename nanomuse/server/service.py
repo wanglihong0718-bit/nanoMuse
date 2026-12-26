@@ -21,12 +21,12 @@ import time
 import uuid
 from collections.abc import Coroutine, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import UTC, date, datetime, timedelta
-from datetime import time as time_of_day
+from datetime import UTC, date, datetime, time as time_of_day, timedelta
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from nanomuse import __version__, prompts
 from nanomuse.agent import Incoming, MuseAgent
@@ -83,7 +83,9 @@ from nanomuse.sync import ConversationSync, parse_mention, system_note
 from nanomuse.telemetry import telemetry
 from nanomuse.tools.browser import Browser
 from nanomuse.tools.coding_tool import CodingAgents
+from nanomuse.tools.goal_tools import Goals
 from nanomuse.tools.reminder_tools import Reminders
+from nanomuse.tools.task_tools import Tasks
 from nanomuse.tools.trigger_tools import Triggers
 from nanomuse.triggers import MailWatcher, Trigger, matches
 
@@ -408,6 +410,7 @@ class MuseService:
         sources = {
             "goals.db": self.app.goals._conn,
             "reminders.db": self.app.reminders._conn,
+            "tasks.db": self.app.tasks._conn,
             "triggers.db": self.app.triggers._conn,
             "scheduled-deliveries.db": self.deliveries._conn,
         }
@@ -446,6 +449,23 @@ class MuseService:
         )
         self.phone.on_change = self.publish_phone
         self.app = NanoMuseApp(settings, ui=self.ui, llm=llm, session_id="app", phone=self.phone)
+        task_tool = self.app.tools.get("tasks")
+        if isinstance(task_tool, Tasks):
+            task_tool.on_change = lambda: self.bus.publish({"kind": "tasks"})
+        goal_tool = self.app.tools.get("goals")
+        if isinstance(goal_tool, Goals):
+            goal_tool.timezone_of = lambda: (
+                self.threads[current_thread.get()].agent.user_timezone
+                if current_thread.get() in self.threads
+                else ""
+            )
+        reminder_tool = self.app.tools.get("reminders")
+        if isinstance(reminder_tool, Reminders):
+            reminder_tool.timezone_of = lambda: (
+                self.threads[current_thread.get()].agent.user_timezone
+                if current_thread.get() in self.threads
+                else ""
+            )
         self._shadow_host_id = f"service:{os.getpid()}:{new_id()}"
         self._active_deliveries: set[str] = set()
         # a hold belongs to the chat whose run is acting (docs/browser.md, contract C1)
@@ -861,6 +881,14 @@ class MuseService:
                 thread.origin_device_name = str(m.get("origin_device_name") or "")
             if m.get("main_of"):
                 thread.main_of = str(m["main_of"])
+            saved_timezone = str(m.get("user_timezone") or "").strip()
+            if saved_timezone:
+                try:
+                    ZoneInfo(saved_timezone)
+                except (ZoneInfoNotFoundError, ValueError):
+                    logger.warning("threads index: ignoring invalid timezone for {}", tid)
+                else:
+                    thread.agent.user_timezone = saved_timezone
         self._save_index()
 
     def _save_index(self) -> None:
@@ -882,6 +910,8 @@ class MuseService:
                 m["origin_device_name"] = t.origin_device_name
             if t.main_of:
                 m["main_of"] = t.main_of
+            if t.agent.user_timezone:
+                m["user_timezone"] = t.agent.user_timezone
             metas.append(m)
         (self.threads_dir / "index.json").write_text(
             json.dumps(metas, ensure_ascii=False, indent=1), "utf-8"
@@ -1231,6 +1261,7 @@ class MuseService:
         language: str = "",
         via: str = "",
         delivery: str = "",
+        timezone: str = "",
     ) -> dict[str, Any]:
         """Queue a message for a thread. Returns the timeline event that was created.
 
@@ -1249,8 +1280,18 @@ class MuseService:
         attachments = [self.attachment(path) for path in files or []]
         if not text and not attachments:
             raise ValueError("empty message")
+        timezone = (timezone or "").strip()
+        if timezone:
+            try:
+                ZoneInfo(timezone)
+            except (ZoneInfoNotFoundError, ValueError) as exc:
+                raise ValueError(f"invalid client timezone: {timezone}") from exc
         once = self.cloud_once() if via == "cloud" else None
         thread = self.threads.get(thread_id) or self._make_thread(thread_id, thread_id)
+        if timezone and timezone != thread.agent.user_timezone:
+            thread.agent.user_timezone = timezone
+            # The thread index is the durable metadata store restored at startup.
+            self._save_index()
         thread.updated_at = now_iso()
         if language:
             # remembered on the conversation: a chat addressed to another device passes it on
@@ -2255,10 +2296,11 @@ class MuseService:
             tool.on_change = lambda: self.bus.publish({"kind": "reminders"})
 
     def create_reminder(
-        self, text: str, at: str = "", repeat: str = "", kind: str = "remind", thread: str = ""
+        self, text: str, at: str = "", repeat: str = "", kind: str = "remind",
+        thread: str = "", timezone: str = ""
     ) -> Reminder:
         item = self.app.reminders.create(
-            text, at=at, repeat=repeat, kind=kind, thread=thread or MAIN_THREAD
+            text, at=at, repeat=repeat, kind=kind, thread=thread or MAIN_THREAD, timezone=timezone
         )
         self.bus.publish({"kind": "reminders"})
         return item
@@ -2277,7 +2319,11 @@ class MuseService:
         if item.status != "active":
             raise ValueError(f"reminder is {item.status}")
         thread = item.thread if item.thread in self.threads else MAIN_THREAD
-        now = datetime.now().astimezone().strftime("%A, %Y-%m-%d %H:%M")
+        target_thread = self.threads.get(thread) or self._make_thread(thread, thread)
+        if item.timezone:
+            target_thread.agent.user_timezone = item.timezone
+        reminder_zone = ZoneInfo(item.timezone) if item.timezone else None
+        now = datetime.now(reminder_zone).strftime("%A, %Y-%m-%d %H:%M")
         template = prompts.REMINDER_PROMPT if item.kind == "remind" else prompts.ROUTINE_PROMPT
         label = ("Reminder: " if item.kind == "remind" else "Routine: ") + _short(item.text)
         delivery = self._claim_delivery(
@@ -3810,7 +3856,13 @@ class MuseService:
         ]
         check_ins = sorted(
             (
-                {"goal_id": g.id, "title": g.title, "at": g.next_check_in, "cadence": g.check_in}
+                {
+                    "goal_id": g.id,
+                    "title": g.title,
+                    "at": g.next_check_in,
+                    "cadence": g.check_in,
+                    "timezone": g.timezone or None,
+                }
                 for g in goals
                 if g.next_check_in
             ),
@@ -4104,6 +4156,7 @@ def goal_to_dict(g: Goal) -> dict[str, Any]:
         "due": g.due,
         "overdue": g.overdue,
         "check_in": g.check_in,
+        "timezone": g.timezone or None,
         "next_check_in": g.next_check_in or None,
         "proposal": g.proposal,
         "created_at": g.created_at,

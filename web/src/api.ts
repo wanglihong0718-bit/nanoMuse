@@ -44,6 +44,7 @@ import type {
   StateSnapshot,
   StudioSession,
   StudioView,
+  StandaloneTask,
   SyncState,
   TestResult,
   ThreadMeta,
@@ -60,6 +61,14 @@ import { signedParams } from "./ticket";
 import { readStorage, writeStorage } from "./util";
 
 const TOKEN_KEY = "nanomuse_token";
+
+export function clientTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
 
 export class AuthError extends Error {
   constructor() {
@@ -265,8 +274,11 @@ export const api = {
     ),
   /** `language` is the locale of this console's screens; the reply is written in it. `via: "cloud"` is
    * *Use nanoMuse Cloud this time*: this one turn on the account's model (401 `signed_out` when signed out). */
-  send: (thread: string, text: string, files: string[] = [], language = "", via = "") =>
-    request<{ event: TimelineEvent; thread: ThreadMeta }>(`/api/threads/${thread}/send`, json(via ? { text, files, language, via } : { text, files, language })),
+  send: (thread: string, text: string, files: string[] = [], language = "", via = "", timezone = "") =>
+    request<{ event: TimelineEvent; thread: ThreadMeta }>(
+      `/api/threads/${thread}/send`,
+      json({ text, files, language, ...(via ? { via } : {}), ...(timezone ? { timezone } : {}) }),
+    ),
   /** A file to attach: the bytes as the body, the name in the query. */
   upload: (file: File) =>
     request<AttachmentInfo>(`/api/files/upload?name=${encodeURIComponent(file.name || "photo.jpg")}`, {
@@ -279,11 +291,25 @@ export const api = {
   resetApprovals: () => request<{ ok: boolean }>("/api/approvals", { method: "DELETE" }),
   revokeGrant: (key: string) =>
     request<{ ok: boolean }>(`/api/approvals/grants/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  tasks: (all = false) => request<StandaloneTask[]>(`/api/tasks${all ? "?all=1" : ""}`),
+  createTask: (body: { title: string; description?: string; due_at?: string; priority?: "low" | "normal" | "high" }) =>
+    request<StandaloneTask>("/api/tasks", json(body)),
+  updateTask: (id: string, patch: Partial<Pick<StandaloneTask, "title" | "description" | "due_at" | "priority" | "status">>) =>
+    request<StandaloneTask>(`/api/tasks/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteTask: (id: string) => request<{ ok: boolean }>(`/api/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   goals: () => request<Goal[]>("/api/goals"),
-  createGoal: (body: { title: string; description?: string; steps?: string[]; category?: string; due?: string; check_in?: string }) =>
-    request<Goal>("/api/goals", json(body)),
+  createGoal: (body: { title: string; description?: string; steps?: string[]; category?: string; due?: string; check_in?: string; timezone?: string }) =>
+    request<Goal>("/api/goals", json({ ...body, timezone: body.timezone ?? clientTimezone() })),
   patchGoal: (id: string, patch: Record<string, unknown>) =>
-    request<Goal>(`/api/goals/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+    request<Goal>(`/api/goals/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        ...patch,
+        ...(Object.prototype.hasOwnProperty.call(patch, "check_in") && !Object.prototype.hasOwnProperty.call(patch, "timezone")
+          ? { timezone: clientTimezone() }
+          : {}),
+      }),
+    }),
   addStep: (id: string, title: string) => request<Goal>(`/api/goals/${id}/steps`, json({ title })),
   advanceGoal: (id: string) => request<Goal>(`/api/goals/${id}/advance`, { method: "POST" }),
   checkInGoal: (id: string) => request<Goal>(`/api/goals/${id}/check-in`, { method: "POST" }),
@@ -293,6 +319,8 @@ export const api = {
   memory: () => request<MemoryItem[]>("/api/memory"),
   addMemory: (content: string, category: string) =>
     request<MemoryItem>("/api/memory", json({ content, category })),
+  updateMemory: (id: string, content: string, category: string) =>
+    request<MemoryItem>(`/api/memory/${encodeURIComponent(id)}`, { ...json({ content, category }), method: "PATCH" }),
   forgetMemory: (id: string) => request<{ ok: boolean }>(`/api/memory/${id}`, { method: "DELETE" }),
   tidyMemory: () => request<TidyReport>("/api/memory/tidy", { method: "POST" }),
   memoryChanges: (limit = 30) => request<MemoryChange[]>(`/api/memory/changes?limit=${limit}`),
@@ -325,8 +353,11 @@ export const api = {
   deleteFeedPost: (id: string) => request<{ ok: boolean }>(`/api/feed/posts/${id}`, { method: "DELETE" }),
   upcoming: () => request<UpcomingData>("/api/upcoming"),
   reminders: (all = false) => request<Reminder[]>(`/api/reminders${all ? "?all=1" : ""}`),
-  createReminder: (body: { text: string; kind?: ReminderKind; at?: string; repeat?: string; thread?: string }) =>
-    request<Reminder>("/api/reminders", { method: "POST", body: JSON.stringify(body) }),
+  createReminder: (body: { text: string; kind?: ReminderKind; at?: string; repeat?: string; thread?: string; timezone?: string }) =>
+    request<Reminder>("/api/reminders", {
+      method: "POST",
+      body: JSON.stringify({ ...body, timezone: body.timezone ?? clientTimezone() }),
+    }),
   fireReminder: (id: string) => request<Reminder>(`/api/reminders/${id}/fire`, { method: "POST" }),
   cancelReminder: (id: string) => request<Reminder>(`/api/reminders/${id}`, { method: "DELETE" }),
   triggers: () => request<TriggersData>("/api/triggers"),
@@ -445,7 +476,7 @@ export const api = {
     request<ConnectionsData["email"]>("/api/connections/email", { method: "PUT", body: JSON.stringify(body) }),
   disconnectEmail: () => request<ConnectionsData["email"]>("/api/connections/email", { method: "DELETE" }),
   testEmail: () => request<TestResult>("/api/connections/email/test", { method: "POST" }),
-  calendar: () => request<CalendarData>("/api/calendar"),
+  calendar: (days?: number) => request<CalendarData>(days ? `/api/calendar?days=${days}` : "/api/calendar"),
   setCalendar: (body: Record<string, unknown>) =>
     request<ConnectionsData["calendar"]>("/api/connections/calendar", { method: "PUT", body: JSON.stringify(body) }),
   addCalendarFeed: (name: string, url: string, review?: { revision: string; enabled: boolean }) =>
