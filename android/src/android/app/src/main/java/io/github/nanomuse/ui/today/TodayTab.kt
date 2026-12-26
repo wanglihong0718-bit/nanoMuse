@@ -17,6 +17,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -117,6 +119,9 @@ private fun ConnectedTodayTab(
     var pendingEditTask by remember { mutableStateOf<io.github.nanomuse.server.TodayTask?>(null) }
     var pendingDeleteTask by remember { mutableStateOf<io.github.nanomuse.server.TodayTask?>(null) }
     var taskEditDraft by remember { mutableStateOf("") }
+    var taskEditDueAt by remember { mutableStateOf("") }
+    var taskEditPriority by remember { mutableStateOf("normal") }
+    var taskPriorityMenuExpanded by remember { mutableStateOf(false) }
 
     suspend fun refresh() {
         loading = true
@@ -213,6 +218,8 @@ private fun ConnectedTodayTab(
                                 TextButton(onClick = {
                                     pendingEditTask = task
                                     taskEditDraft = task.title
+                                    taskEditDueAt = task.dueAt.orEmpty()
+                                    taskEditPriority = task.priority
                                 }) { Text(stringResource(R.string.nm_today_edit_task)) }
                                 TextButton(onClick = { pendingDeleteTask = task }) {
                                     Text(stringResource(R.string.nm_today_delete_task))
@@ -349,11 +356,18 @@ private fun ConnectedTodayTab(
             onDismissRequest = { pendingEditTask = null },
             title = { Text(stringResource(R.string.nm_today_edit_task_title)) },
             text = {
-                OutlinedTextField(
-                    value = taskEditDraft,
-                    onValueChange = { taskEditDraft = it },
-                    singleLine = true,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = taskEditDraft, onValueChange = { taskEditDraft = it }, singleLine = true, label = { Text(stringResource(R.string.nm_today_task_title)) })
+                    OutlinedTextField(value = taskEditDueAt, onValueChange = { taskEditDueAt = it }, singleLine = true, label = { Text(stringResource(R.string.nm_today_task_due_at)) }, placeholder = { Text("2027-01-10T09:30:00+08:00") })
+                    androidx.compose.foundation.layout.Box {
+                        TextButton(onClick = { taskPriorityMenuExpanded = true }) { Text(stringResource(R.string.nm_today_task_priority) + ": " + taskEditPriority) }
+                        DropdownMenu(expanded = taskPriorityMenuExpanded, onDismissRequest = { taskPriorityMenuExpanded = false }) {
+                            listOf("low", "normal", "high").forEach { value ->
+                                DropdownMenuItem(text = { Text(value) }, onClick = { taskEditPriority = value; taskPriorityMenuExpanded = false })
+                            }
+                        }
+                    }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { pendingEditTask = null }) {
@@ -367,7 +381,7 @@ private fun ConnectedTodayTab(
                         val title = taskEditDraft.trim()
                         pendingEditTask = null
                         scope.launch {
-                            when (client.updateTaskTitle(credentials.baseUrl, credentials.token, editingTask.id, title)) {
+                            when (client.updateTaskDetails(credentials.baseUrl, credentials.token, editingTask.id, title, taskEditDueAt.trim(), taskEditPriority)) {
                                 is AppServerTodayResult.Success -> refresh()
                                 is AppServerTodayResult.Failure -> error = context.getString(R.string.nm_today_action_error)
                             }
