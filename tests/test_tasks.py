@@ -43,9 +43,9 @@ def test_tasks_validate_title_priority_and_due_date(tmp_path: Path) -> None:
         store.create("A task", priority="urgent")
     with pytest.raises(ValueError):
         store.create("A task", due_at="next Tuesday")
-    with pytest.raises(ValueError):
-        store.update("missing", priority="urgent")
     item = store.create("A task", due_at="2027-01-10T09:30:00+08:00")
+    with pytest.raises(ValueError):
+        store.update(item.id, priority="urgent")
     assert item.due_at == "2027-01-10T09:30:00+08:00"
     store.close()
 
