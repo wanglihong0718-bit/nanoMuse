@@ -104,6 +104,7 @@ class AppServerTodayClient(
                 val queue = upcoming.optJSONArray("queue") ?: JSONArray()
                 val checkIns = upcoming.optJSONArray("check_ins") ?: JSONArray()
                 val followups = upcoming.optJSONArray("followups") ?: JSONArray()
+                val waitingFollowup = upcoming.optJSONObject("waiting_followup")
                 val events = calendar.optJSONArray("events") ?: JSONArray()
                 AppServerTodayResult.Success(
                     TodaySnapshot(
@@ -185,7 +186,18 @@ class AppServerTodayClient(
                                         ?: item.optString("start").takeIf { it.isNotBlank() && it != "null" },
                                 )
                             }
-                        },
+                        } + listOfNotNull(
+                            waitingFollowup?.let { item ->
+                                TodayFollowup(
+                                    id = item.optString("id").ifBlank { "waiting-followup" },
+                                    kind = "waiting",
+                                    title = item.optString("subject"),
+                                    detail = listOf(item.optString("quote"), item.optString("correction"), item.optString("sender"))
+                                        .filter { it.isNotBlank() && it != "null" }.joinToString(" · "),
+                                    due = item.optString("due").takeIf { it.isNotBlank() && it != "null" },
+                                )
+                            },
+                        ),
                     ),
                 )
             } catch (_: SecurityException) {
