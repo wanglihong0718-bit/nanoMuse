@@ -792,6 +792,7 @@ export interface Goal {
   overdue: boolean;
   /** Reminder cadence such as "daily 08:00" or "weekly mon 09:00", or "". */
   check_in: string;
+  timezone?: string | null;
   next_check_in: string | null;
   proposal: GoalProposal | null;
   created_at: string;
