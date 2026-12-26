@@ -1141,7 +1141,7 @@ def test_thread_timezone_survives_service_restart(server):
     assert response.status_code == 200
     wait_for(lambda: events_of(client, "main", "assistant"))
     index = json.loads((service.threads_dir / "index.json").read_text("utf-8"))
-    assert index[0]["user_timezone"] == "Asia/Shanghai"
+    assert next(m for m in index if m["id"] == "main")["user_timezone"] == "Asia/Shanghai"
 
     restarted = MuseService(service.settings, llm=MockLLM([]))
     try:
