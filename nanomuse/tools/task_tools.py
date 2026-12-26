@@ -13,13 +13,18 @@ from nanomuse.tools.base import BaseTool, CallAssessment
 class Tasks(BaseTool):
     name: str = "tasks"
     description: str = (
-        "Manage the user's standalone checklist tasks. These are things the user intends to "
-        "complete, not timed reminders, agent routines, or steps inside a long-term goal. "
+        "Manage the user's standalone checklist tasks: things they intend to finish, "
+        "not things they asked the agent to notify them about or execute at a scheduled time. "
+        "Use this for 'add buy milk to my list', 'I need to submit the report', or "
+        "'finish the slides by Friday'. An optional due_at is only a deadline shown on the task; "
+        "it does not send a notification, wake the agent, or schedule work. "
+        "If the user says 'remind me', 'notify me', 'tell me at 9', or asks for work to run "
+        "at a particular time, use the reminders tool instead. "
         "Actions: create (title, optional description, due_at ISO date/time, priority "
         "low/normal/high), list, update (task_id and any of title/description/due_at/priority/status), "
         "delete (task_id). Use status='done' only when the user says the task is completed; "
-        "use status='open' to reopen. "
-        "Do not create a reminder or schedule work unless the user asks for a time-based reminder."
+        "use status='open' to reopen. Never turn a plain deadline into a reminder without a "
+        "notification or scheduled-action request."
     )
     parameters: dict[str, Any] = {
         "type": "object",
@@ -28,7 +33,7 @@ class Tasks(BaseTool):
             "task_id": {"type": "string"},
             "title": {"type": "string"},
             "description": {"type": "string"},
-            "due_at": {"type": "string", "description": "Optional ISO-8601 date or timestamp."},
+            "due_at": {"type": "string", "description": "Optional ISO-8601 deadline; does not trigger a notification."},
             "priority": {"type": "string", "enum": ["low", "normal", "high"]},
             "status": {"type": "string", "enum": ["open", "done"]},
         },
@@ -70,13 +75,13 @@ class Tasks(BaseTool):
                     source="agent",
                 )
                 self._changed()
-                return ToolResult(output=f"Task created.\n{item.title} [{item.id}]")
+                return ToolResult(output=f"Task created.\\n{item.title} [{item.id}]")
             if action == "list":
                 items = self.store.list(None)
                 if not items:
                     return ToolResult(output="No tasks.")
                 return ToolResult(
-                    output="\n".join(
+                    output="\\n".join(
                         f"[{item.status}] {item.title} ({item.priority}) [{item.id}]"
                         + (f" — {item.description}" if item.description else "")
                         for item in items
@@ -100,7 +105,7 @@ class Tasks(BaseTool):
                 if item is None:
                     return ToolResult.fail(f"no task {task_id}")
                 self._changed()
-                return ToolResult(output=f"Task updated.\n{item.title} [{item.status}]")
+                return ToolResult(output=f"Task updated.\\n{item.title} [{item.status}]")
             if action == "delete":
                 if not task_id:
                     return ToolResult.fail("`task_id` is required")
