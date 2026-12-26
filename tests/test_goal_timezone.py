@@ -10,9 +10,9 @@ import pytest
 
 from fastapi.testclient import TestClient
 
+from nanomuse import prompts
 from nanomuse.config import Settings
 from nanomuse.goals import GoalStore
-from nanomuse import prompts
 from nanomuse.llm import MockLLM
 from nanomuse.server import create_app
 from nanomuse.server.service import MuseService
