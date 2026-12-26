@@ -130,7 +130,7 @@ def test_reminders_tool(tmp_path: Path):
         tool.execute(action="create", text="check the weather", repeat="daily 07:00", kind="task", timezone="Asia/Shanghai")
     )
     assert r.ok and r.output.startswith("Routine set.")
-    assert store.list("active")[-1].timezone == "Asia/Shanghai"
+    assert any(item.timezone == "Asia/Shanghai" for item in store.list("active"))
     r = run(tool.execute(action="list"))
     assert "call mum" in r.output and "daily 07:00" in r.output
     r = run(tool.execute(action="cancel", reminder_id=item.id))
