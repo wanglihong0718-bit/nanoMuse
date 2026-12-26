@@ -1,0 +1,74 @@
+import Foundation
+import XCTest
+@testable import Minis
+
+final class AppServerTodayTests: XCTestCase {
+    func testTodayDecoderPreservesCalendarRemindersGoalsAndFollowups() throws {
+        let json = """
+        {
+          "date": "2026-12-26",
+          "calendar_configured": true,
+          "events": [
+            {
+              "uid": "event-1",
+              "summary": "Dentist",
+              "start": "2026-12-26T10:00:00+08:00",
+              "end": "2026-12-26T11:00:00+08:00",
+              "all_day": false,
+              "location": "Chaoyang",
+              "calendar": "Personal"
+            }
+          ],
+          "reminders": [
+            {
+              "id": "r-1",
+              "text": "Call mum",
+              "kind": "remind",
+              "status": "active",
+              "next_at": "2026-12-26T12:00:00+08:00",
+              "repeat": "",
+              "fired": 0
+            }
+          ],
+          "goals": [
+            {
+              "goal_id": "g-1",
+              "title": "Learn English",
+              "category": "learning",
+              "due": "2026-12-31",
+              "overdue": false,
+              "next_step": "Practice speaking",
+              "progress": { "done": 1, "total": 4 }
+            }
+          ],
+          "check_ins": [
+            {
+              "goal_id": "g-1",
+              "title": "Learn English",
+              "at": "2026-12-26T18:00:00+08:00",
+              "cadence": "daily 18:00"
+            }
+          ],
+          "followups": [
+            {
+              "id": "followup-1",
+              "kind": "goal",
+              "title": "Learn English",
+              "detail": "Practice speaking",
+              "due": "2026-12-26"
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let snapshot = try JSONDecoder().decode(AppServerTodaySnapshot.self, from: json)
+        XCTAssertEqual(snapshot.date, "2026-12-26")
+        XCTAssertTrue(snapshot.calendarConfigured)
+        XCTAssertEqual(snapshot.events.first?.summary, "Dentist")
+        XCTAssertEqual(snapshot.reminders.first?.text, "Call mum")
+        XCTAssertEqual(snapshot.goals.first?.nextStep, "Practice speaking")
+        XCTAssertEqual(snapshot.goals.first?.progress.done, 1)
+        XCTAssertEqual(snapshot.checkIns.first?.cadence, "daily 18:00")
+        XCTAssertEqual(snapshot.followups.first?.detail, "Practice speaking")
+    }
+}
