@@ -11,6 +11,22 @@ function displayTime(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
 }
 
+function taskDateTimeInput(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function taskDateTimeLabel(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
 export function TodayScreen() {
   const t = useT();
   const { draft, tasksVersion } = useStore();
@@ -57,6 +73,17 @@ export function TodayScreen() {
     setError(null);
     try {
       const updated = await api.updateTask(task.id, { status: task.status === "done" ? "open" : "done" });
+      setTasks((current) => current.map((item) => item.id === task.id ? updated : item));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("The action failed."));
+    } finally { setBusyId(null); }
+  };
+
+  const patchTask = async (task: StandaloneTask, patch: Partial<Pick<StandaloneTask, "due_at" | "priority">>) => {
+    setBusyId(task.id);
+    setError(null);
+    try {
+      const updated = await api.updateTask(task.id, patch);
       setTasks((current) => current.map((item) => item.id === task.id ? updated : item));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("The action failed."));
@@ -154,6 +181,34 @@ export function TodayScreen() {
                 <div className="min-w-0 flex-1">
                   <p className={task.status === "done" ? "text-sm text-muted line-through" : "text-sm font-medium"}>{task.title}</p>
                   {task.description && <p className="mt-0.5 text-xs text-muted">{task.description}</p>}
+                  {task.due_at && <p className="mt-1 text-xs text-muted">{t("Due")}: {taskDateTimeLabel(task.due_at)}</p>}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <label className="flex items-center gap-1 text-xs text-muted">
+                      {t("Due date and time")}
+                      <input
+                        aria-label={t("Task due date and time")}
+                        type="datetime-local"
+                        value={taskDateTimeInput(task.due_at)}
+                        disabled={busyId === task.id}
+                        onChange={(event) => void patchTask(task, { due_at: event.target.value ? new Date(event.target.value).toISOString() : "" })}
+                        className="max-w-[190px] rounded-lg border border-border bg-surface px-2 py-1 text-xs text-ink"
+                      />
+                    </label>
+                    <label className="flex items-center gap-1 text-xs text-muted">
+                      {t("Priority")}
+                      <select
+                        aria-label={t("Task priority")}
+                        value={task.priority}
+                        disabled={busyId === task.id}
+                        onChange={(event) => void patchTask(task, { priority: event.target.value as StandaloneTask["priority"] })}
+                        className="rounded-lg border border-border bg-surface px-2 py-1 text-xs text-ink"
+                      >
+                        <option value="low">{t("Low")}</option>
+                        <option value="normal">{t("Normal")}</option>
+                        <option value="high">{t("High")}</option>
+                      </select>
+                    </label>
+                  </div>
                 </div>
                 <button type="button" aria-label={t("Edit task")} disabled={busyId === task.id} onClick={() => void editTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Pencil size={15} /></button>
                 <button type="button" aria-label={t("Delete task")} disabled={busyId === task.id} onClick={() => void removeTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Trash2 size={15} /></button>
