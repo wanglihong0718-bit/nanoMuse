@@ -48,6 +48,14 @@ data class TodayCheckIn(
     val cadence: String,
 )
 
+data class TodayFollowup(
+    val id: String,
+    val kind: String,
+    val title: String,
+    val detail: String,
+    val due: String?,
+)
+
 data class TodaySnapshot(
     val date: String,
     val calendarConfigured: Boolean,
@@ -56,6 +64,7 @@ data class TodaySnapshot(
     val reminders: List<TodayReminder>,
     val goals: List<TodayGoalItem>,
     val checkIns: List<TodayCheckIn>,
+    val followups: List<TodayFollowup>,
 )
 
 sealed interface AppServerTodayResult<out T> {
@@ -94,6 +103,7 @@ class AppServerTodayClient(
                 val reminders = upcoming.optJSONArray("reminders") ?: JSONArray()
                 val queue = upcoming.optJSONArray("queue") ?: JSONArray()
                 val checkIns = upcoming.optJSONArray("check_ins") ?: JSONArray()
+                val followups = upcoming.optJSONArray("followups") ?: JSONArray()
                 val events = calendar.optJSONArray("events") ?: JSONArray()
                 AppServerTodayResult.Success(
                     TodaySnapshot(
@@ -155,6 +165,24 @@ class AppServerTodayClient(
                                     title = item.optString("title"),
                                     at = item.optString("at"),
                                     cadence = item.optString("cadence"),
+                                )
+                            }
+                        },
+                        followups = (0 until followups.length()).mapNotNull { index ->
+                            followups.optJSONObject(index)?.let { item ->
+                                val id = item.optString("id")
+                                if (id.isBlank()) null else TodayFollowup(
+                                    id = id,
+                                    kind = item.optString("kind"),
+                                    title = item.optString("title").ifBlank {
+                                        item.optJSONArray("titles")?.let { titles ->
+                                            (0 until titles.length()).joinToString(" · ") { titles.optString(it) }
+                                        }.orEmpty()
+                                    },
+                                    detail = listOf(item.optString("next_step"), item.optString("detail"), item.optString("note"))
+                                        .filter { it.isNotBlank() && it != "null" }.joinToString(" · "),
+                                    due = item.optString("due").takeIf { it.isNotBlank() && it != "null" }
+                                        ?: item.optString("start").takeIf { it.isNotBlank() && it != "null" },
                                 )
                             }
                         },
