@@ -177,7 +177,7 @@ struct NanoMuseTodayRoom: View {
                                 }
                             } label: {
                                 Image(systemName: item.status == "done" ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(item.status == "done" ? NanoMuseTones.action : .secondary)
+                                    .foregroundStyle(item.status == "done" ? Color.accentColor : Color.secondary)
                             }
                             .buttonStyle(.plain)
                             VStack(alignment: .leading, spacing: 3) {
