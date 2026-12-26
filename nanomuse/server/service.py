@@ -881,6 +881,14 @@ class MuseService:
                 thread.origin_device_name = str(m.get("origin_device_name") or "")
             if m.get("main_of"):
                 thread.main_of = str(m["main_of"])
+            saved_timezone = str(m.get("user_timezone") or "").strip()
+            if saved_timezone:
+                try:
+                    ZoneInfo(saved_timezone)
+                except (ZoneInfoNotFoundError, ValueError):
+                    logger.warning("threads index: ignoring invalid timezone for {}", tid)
+                else:
+                    thread.agent.user_timezone = saved_timezone
         self._save_index()
 
     def _save_index(self) -> None:
@@ -902,6 +910,8 @@ class MuseService:
                 m["origin_device_name"] = t.origin_device_name
             if t.main_of:
                 m["main_of"] = t.main_of
+            if t.agent.user_timezone:
+                m["user_timezone"] = t.agent.user_timezone
             metas.append(m)
         (self.threads_dir / "index.json").write_text(
             json.dumps(metas, ensure_ascii=False, indent=1), "utf-8"
@@ -1278,8 +1288,10 @@ class MuseService:
                 raise ValueError(f"invalid client timezone: {timezone}") from exc
         once = self.cloud_once() if via == "cloud" else None
         thread = self.threads.get(thread_id) or self._make_thread(thread_id, thread_id)
-        if timezone:
+        if timezone and timezone != thread.agent.user_timezone:
             thread.agent.user_timezone = timezone
+            # The thread index is the durable metadata store restored at startup.
+            self._save_index()
         thread.updated_at = now_iso()
         if language:
             # remembered on the conversation: a chat addressed to another device passes it on
