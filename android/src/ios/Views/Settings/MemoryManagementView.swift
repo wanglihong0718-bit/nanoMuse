@@ -290,7 +290,7 @@ struct MemoryManagementView: View {
 
             if showingHistory {
                 if history.isEmpty && !isLoading {
-                    ContentUnavailableView("No changes yet", systemImage: "clock.arrow.circlepath")
+                    VStack(spacing: 8) { Label("No changes yet", systemImage: "clock.arrow.circlepath"); Text("Memory changes will appear here.").font(.footnote).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 24)
                 } else {
                     Section("Recent changes") {
                         ForEach(history) { change in
@@ -327,7 +327,7 @@ struct MemoryManagementView: View {
                 }
             } else {
                 if memories.isEmpty && !isLoading {
-                    ContentUnavailableView("No structured memories", systemImage: "brain")
+                    VStack(spacing: 8) { Label("No structured memories", systemImage: "brain"); Text("Memories saved on the app server will appear here.").font(.footnote).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).padding(.vertical, 24)
                 } else {
                     ForEach(groupedMemories, id: \.key) { group in
                         Section(categoryTitle(group.key)) {
