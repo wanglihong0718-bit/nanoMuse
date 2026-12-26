@@ -6,6 +6,9 @@ import { setLocaleSetting } from "../i18n";
 import type { CalendarData, UpcomingData } from "../types";
 import { TodayScreen } from "./TodayScreen";
 
+const store = vi.hoisted(() => ({ draft: vi.fn() }));
+vi.mock("../store", () => ({ useStore: () => store }));
+
 let screen: ReactTestRenderer;
 
 function renderedText(): string {
@@ -46,6 +49,7 @@ const upcoming = {
 
 beforeEach(() => {
   setLocaleSetting("en");
+  store.draft.mockClear();
   vi.spyOn(api, "calendar").mockResolvedValue(calendar);
   vi.spyOn(api, "upcoming").mockResolvedValue(upcoming);
 });
