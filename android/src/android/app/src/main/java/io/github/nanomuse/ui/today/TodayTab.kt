@@ -1,5 +1,7 @@
 package io.github.nanomuse.ui.today
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +52,32 @@ import io.github.nanomuse.ui.theme.ChatColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+internal fun parseTaskDueAt(value: String, zone: ZoneId = ZoneId.systemDefault()): ZonedDateTime? {
+    return runCatching { OffsetDateTime.parse(value).atZoneSameInstant(zone) }.getOrNull()
+        ?: runCatching { LocalDate.parse(value).atTime(9, 0).atZone(zone) }.getOrNull()
+}
+
+internal fun taskDueAtLabel(
+    value: String,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
+    return parseTaskDueAt(value, zone)?.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", locale)) ?: value
+}
+
+internal fun taskDueAtISO8601(
+    date: LocalDate,
+    time: LocalTime,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String = date.atTime(time).atZone(zone).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
 @Composable
 fun TodayTab(
@@ -198,7 +226,7 @@ private fun ConnectedTodayTab(
                     item { Text(stringResource(R.string.nm_today_no_tasks), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
                 } else {
                     items(data.tasks, key = { "task:${it.id}" }) { task ->
-                        val dueLabel = if (!task.dueAt.isNullOrBlank()) stringResource(R.string.nm_today_task_due_short) + ": " + task.dueAt else null
+                        val dueLabel = if (!task.dueAt.isNullOrBlank()) stringResource(R.string.nm_today_task_due_short) + ": " + taskDueAtLabel(task.dueAt) else null
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
@@ -364,7 +392,36 @@ private fun ConnectedTodayTab(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = taskEditDraft, onValueChange = { taskEditDraft = it }, singleLine = true, label = { Text(stringResource(R.string.nm_today_task_title)) })
-                    OutlinedTextField(value = taskEditDueAt, onValueChange = { taskEditDueAt = it }, singleLine = true, label = { Text(stringResource(R.string.nm_today_task_due_at)) }, placeholder = { Text("2027-01-10T09:30:00+08:00") })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            val initial = parseTaskDueAt(taskEditDueAt) ?: ZonedDateTime.now()
+                            DatePickerDialog(
+                                context,
+                                { _, year, month, day ->
+                                    val selectedDate = LocalDate.of(year, month + 1, day)
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hour, minute ->
+                                            taskEditDueAt = taskDueAtISO8601(selectedDate, LocalTime.of(hour, minute))
+                                        },
+                                        initial.hour,
+                                        initial.minute,
+                                        true,
+                                    ).show()
+                                },
+                                initial.year,
+                                initial.monthValue - 1,
+                                initial.dayOfMonth,
+                            ).show()
+                        }) {
+                            Text(if (taskEditDueAt.isBlank()) stringResource(R.string.nm_today_task_due_at) else taskDueAtLabel(taskEditDueAt))
+                        }
+                        if (taskEditDueAt.isNotBlank()) {
+                            TextButton(onClick = { taskEditDueAt = "" }) {
+                                Text(stringResource(R.string.nm_today_task_due_clear))
+                            }
+                        }
+                    }
                     androidx.compose.foundation.layout.Box {
                         TextButton(onClick = { taskPriorityMenuExpanded = true }) { Text(stringResource(R.string.nm_today_task_priority) + ": " + stringResource(when (taskEditPriority) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })) }
                         DropdownMenu(expanded = taskPriorityMenuExpanded, onDismissRequest = { taskPriorityMenuExpanded = false }) {
