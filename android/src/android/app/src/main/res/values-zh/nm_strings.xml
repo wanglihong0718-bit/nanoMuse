@@ -1631,4 +1631,8 @@
     <string name="nm_today_cancel_success">已取消。</string>
     <string name="nm_today_followups">待你关注</string>
     <string name="nm_today_add_reminder">添加提醒</string>
+    <string name="nm_today_tasks">待办事项</string>
+    <string name="nm_today_task_hint">接下来需要做什么？</string>
+    <string name="nm_today_task_add">添加</string>
+    <string name="nm_today_no_tasks">还没有待办事项。</string>
 </resources>
