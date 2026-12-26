@@ -4138,6 +4138,7 @@ def goal_to_dict(g: Goal) -> dict[str, Any]:
         "due": g.due,
         "overdue": g.overdue,
         "check_in": g.check_in,
+        "timezone": g.timezone or None,
         "next_check_in": g.next_check_in or None,
         "proposal": g.proposal,
         "created_at": g.created_at,
