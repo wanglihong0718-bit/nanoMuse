@@ -60,6 +60,7 @@ data class TodaySnapshot(
     val date: String,
     val calendarConfigured: Boolean,
     val calendarError: String?,
+    val calendarErrors: List<String>,
     val events: List<TodayCalendarEvent>,
     val reminders: List<TodayReminder>,
     val goals: List<TodayGoalItem>,
@@ -106,11 +107,19 @@ class AppServerTodayClient(
                 val followups = upcoming.optJSONArray("followups") ?: JSONArray()
                 val waitingFollowup = upcoming.optJSONObject("waiting_followup")
                 val events = calendar.optJSONArray("events") ?: JSONArray()
+                val calendarFeeds = calendar.optJSONArray("feeds") ?: JSONArray()
                 AppServerTodayResult.Success(
                     TodaySnapshot(
                         date = calendar.optString("today"),
                         calendarConfigured = calendar.optBoolean("configured", false),
                         calendarError = calendar.optString("error").takeIf { it.isNotBlank() && it != "null" },
+                        calendarErrors = (0 until calendarFeeds.length()).mapNotNull { index ->
+                            calendarFeeds.optJSONObject(index)?.let { feed ->
+                                val error = feed.optString("error")
+                                if (error.isBlank() || error == "null") null
+                                else listOf(feed.optString("name"), error).filter { it.isNotBlank() }.joinToString(": ")
+                            }
+                        },
                         events = (0 until events.length()).mapNotNull { index ->
                             events.optJSONObject(index)?.let { event ->
                                 val id = event.optString("uid").ifBlank { "event-$index" }
