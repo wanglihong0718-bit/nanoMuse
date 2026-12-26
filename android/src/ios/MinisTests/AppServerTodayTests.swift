@@ -80,4 +80,19 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertEqual(snapshot.followups.first?.detail, "Practice speaking")
         XCTAssertEqual(snapshot.followups.last?.title, "Reply to Alex")
     }
+
+    func testTodayClockLabelUsesLocalTimeZone() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        let losAngeles = TimeZone(identifier: "America/Los_Angeles")!
+        let locale = Locale(identifier: "en_GB")
+        XCTAssertEqual(
+            todayClockLabel("2026-12-26T10:00:00+08:00", timeZone: utc, locale: locale),
+            "02:00"
+        )
+        XCTAssertEqual(
+            todayClockLabel("2026-12-26T10:00:00+08:00", timeZone: losAngeles, locale: locale),
+            "18:00"
+        )
+        XCTAssertEqual(todayClockLabel("2026-12-31", timeZone: utc, locale: locale), "2026-12-31")
+    }
 }
