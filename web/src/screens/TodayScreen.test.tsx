@@ -6,7 +6,7 @@ import { setLocaleSetting } from "../i18n";
 import type { CalendarData, StandaloneTask, UpcomingData } from "../types";
 import { TodayScreen } from "./TodayScreen";
 
-const store = vi.hoisted(() => ({ draft: vi.fn() }));
+const store = vi.hoisted(() => ({ draft: vi.fn(), tasksVersion: 0 }));
 vi.mock("../store", () => ({ useStore: () => store }));
 
 let screen: ReactTestRenderer;
@@ -56,6 +56,7 @@ const taskItems: StandaloneTask[] = [{
 beforeEach(() => {
   setLocaleSetting("en");
   store.draft.mockClear();
+  store.tasksVersion = 0;
   vi.spyOn(api, "calendar").mockResolvedValue(calendar);
   vi.spyOn(api, "upcoming").mockResolvedValue(upcoming);
   vi.spyOn(api, "tasks").mockResolvedValue(taskItems);
@@ -78,6 +79,14 @@ describe("TodayScreen", () => {
     expect(text).toContain("Reply to Alex");
     expect(text).toContain("Buy groceries");
     expect(api.calendar).toHaveBeenCalledWith(1);
+  });
+
+  it("refreshes tasks when a live task-change event arrives", async () => {
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    expect(api.tasks).toHaveBeenCalledTimes(1);
+    store.tasksVersion += 1;
+    await act(async () => { screen.update(createElement(TodayScreen)); });
+    expect(api.tasks).toHaveBeenCalledTimes(2);
   });
 
   it("creates a standalone task from Today", async () => {
