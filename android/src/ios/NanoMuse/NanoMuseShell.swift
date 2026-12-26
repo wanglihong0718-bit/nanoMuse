@@ -35,12 +35,13 @@ enum NanoMuseShellPrefs {
 // MARK: - Tabs
 
 enum NanoMuseTab: String, CaseIterable, Identifiable {
-    case chat, memory, feed, ideas, goals, library
+    case chat, today, memory, feed, ideas, goals, library
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .chat: return AppLocalized("tab.chat") // its own key: 聊天 as on Android, not upstream's 闲聊
+        case .today: return AppLocalized("Today")
         case .memory: return AppLocalized("Memory")
         case .feed: return AppLocalized("Feed")
         case .ideas: return AppLocalized("Ideas")
@@ -52,6 +53,7 @@ enum NanoMuseTab: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .chat: return "bubble.left"
+        case .today: return "calendar"
         case .memory: return "book.closed"
         case .feed: return "doc.text"
         case .ideas: return "lightbulb"
@@ -63,6 +65,7 @@ enum NanoMuseTab: String, CaseIterable, Identifiable {
     var selectedSymbol: String {
         switch self {
         case .chat: return "bubble.left.fill"
+        case .today: return "calendar.circle.fill"
         case .memory: return "book.closed.fill"
         case .feed: return "doc.text.fill"
         case .ideas: return "lightbulb.fill"
@@ -993,6 +996,8 @@ struct NanoMuseHomeView: View {
         switch tab {
         case .chat:
             EmptyView()
+        case .today:
+            NanoMuseTodayRoom(chrome: chrome, onOpenGoals: { tab = .goals })
         case .memory:
             NavigationStack { MemoryManagementView() }
         case .feed:
