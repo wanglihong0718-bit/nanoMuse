@@ -282,6 +282,6 @@ A first native Memory destination has been added to the Android home navigation,
 - Android and iOS clients now support manual memory creation and editing through the shared REST contract.
 - Both native clients support a dry-run tidy preview followed by explicit confirmation before applying a tidy pass. Results can be undone from change history.
 - Web now exposes edit controls using the same PATCH endpoint. Existing add, forget, tidy, and undo flows remain.
-- Added Python API contract tests for edit validation, canonical response fields, rewrite history, and undo. Added Android request tests for create/edit/tidy and an iOS tidy-report decoding test.
+- Added Python API contract tests for edit validation, canonical response fields, rewrite history, and undo. Added Android request tests for create/edit/tidy, an iOS tidy-report decoding test, and a Web screen test for editing while preserving an unknown category.
 
 **Validation status:** Source, tests, and documentation were committed and read back from the feature branch. Python pytest, Android Gradle tests/build, Web typecheck/tests/build, and Xcode/XCTest/simulator/device validation have not been executed in this environment. Do not treat these changes as runtime-verified.
