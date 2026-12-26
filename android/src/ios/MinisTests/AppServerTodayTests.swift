@@ -36,6 +36,7 @@ final class AppServerTodayTests: XCTestCase {
               "status": "active",
               "next_at": "2026-12-26T12:00:00+08:00",
               "repeat": "",
+              "timezone": "Asia/Shanghai",
               "fired": 0
             }
           ],
@@ -82,6 +83,7 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertTrue(snapshot.calendarConfigured)
         XCTAssertEqual(snapshot.events.first?.summary, "Dentist")
         XCTAssertEqual(snapshot.reminders.first?.text, "Call mum")
+        XCTAssertEqual(snapshot.reminders.first?.timezone, "Asia/Shanghai")
         XCTAssertEqual(snapshot.tasks.first?.title, "Buy groceries")
         XCTAssertEqual(snapshot.tasks.first?.status, "open")
         XCTAssertEqual(snapshot.goals.first?.nextStep, "Practice speaking")
