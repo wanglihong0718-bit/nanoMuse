@@ -76,8 +76,8 @@ from nanomuse.tools import (
 )
 from nanomuse.tools.computer import ComputerAct, ComputerScreen, ComputerTask
 from nanomuse.tools.phone import PhoneAct, PhoneScreen, PhoneTask
-from nanomuse.triggers import TriggerStore
 from nanomuse.tasks import TaskStore
+from nanomuse.triggers import TriggerStore
 from nanomuse.ui import UI
 from nanomuse.vault import CredentialVault
 
