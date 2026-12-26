@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from nanomuse.schema import RiskLevel
 from nanomuse import prompts
+from nanomuse.schema import RiskLevel
 from nanomuse.reminders import ReminderStore
 from nanomuse.tasks import TaskStore
 from nanomuse.tools.reminder_tools import Reminders
@@ -63,7 +63,6 @@ def test_tasks_tool_assesses_mutations_and_keeps_list_safe(tmp_path: Path) -> No
     store.close()
 
 
-
 def test_task_and_reminder_tools_describe_distinct_intents(tmp_path: Path) -> None:
     tasks = Tasks(store=TaskStore(tmp_path / "tasks.db"))
     reminders = Reminders(store=ReminderStore(tmp_path / "reminders.db"))
@@ -73,7 +72,7 @@ def test_task_and_reminder_tools_describe_distinct_intents(tmp_path: Path) -> No
     assert "ask one concise question" in reminders.description
     assert "deadline" in tasks.description
     assert "周五前提交报告" in tasks.description
-    assert "周五上午提醒我提交报告" in reminders.description
+    assert "明天上午九点提醒我开会" in reminders.description
     assert "周五前提交报告" in prompts.SYSTEM_PROMPT
     assert "周五上午提醒我提交报告" in prompts.SYSTEM_PROMPT
 
