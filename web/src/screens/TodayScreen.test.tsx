@@ -91,6 +91,16 @@ describe("TodayScreen", () => {
     expect(api.createTask).toHaveBeenCalledWith({ title: "Buy groceries" });
   });
 
+  it("edits a standalone task through the shared task API", async () => {
+    vi.spyOn(window, "prompt").mockReturnValue("Buy fruit");
+    const updated = { ...taskItems[0], title: "Buy fruit" };
+    const update = vi.spyOn(api, "updateTask").mockResolvedValue(updated);
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const edit = screen.root.findAllByType("button").find((button) => button.props["aria-label"] === "Edit task");
+    await act(async () => { edit?.props.onClick(); });
+    expect(update).toHaveBeenCalledWith("task-1", { title: "Buy fruit" });
+  });
+
   it("completes and reopens a standalone task through the task API", async () => {
     const done = { ...taskItems[0], status: "done" as const, completed_at: "2026-12-26T10:00:00Z" };
     const update = vi.spyOn(api, "updateTask").mockResolvedValue(done);
