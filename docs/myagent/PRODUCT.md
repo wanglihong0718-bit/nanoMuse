@@ -119,5 +119,6 @@ A person who wants a phone-based assistant to understand natural-language and vo
 - Natural-language tool guidance now distinguishes plain to-dos/deadlines from explicit time-based reminders and scheduled agent work, with Chinese and English examples.
 - Existing ReminderStore, scheduler and delivery outbox are reused for reminders; no duplicate reminder infrastructure is introduced.
 - Reminder timezone boundary remains explicit: recurring reminders currently follow server-local time. Cross-timezone recurrence is not considered complete until the user's timezone is reliably configured and tested.
+- Recurring reminders now store an explicit IANA timezone (for example `Asia/Shanghai` or `America/Los_Angeles`) when known; cadence calculation preserves that timezone and follows daylight-saving transitions. The agent must ask the user when the timezone is unknown rather than silently using the server timezone. Existing reminders without a timezone retain legacy server-local behavior until edited or recreated.
 - The acceptance matrix is documented in `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
 - Automated tests, Web checks, Android Gradle build/tests, iOS build/XCTest, and physical-device validation remain unexecuted in the current environment. The implementation is source-committed but not runtime-verified.
