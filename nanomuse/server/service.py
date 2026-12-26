@@ -27,6 +27,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from nanomuse import __version__, prompts
 from nanomuse.agent import Incoming, MuseAgent
@@ -2282,7 +2283,7 @@ class MuseService:
         if item.status != "active":
             raise ValueError(f"reminder is {item.status}")
         thread = item.thread if item.thread in self.threads else MAIN_THREAD
-        now = datetime.now().astimezone().strftime("%A, %Y-%m-%d %H:%M")
+        now = datetime.now(ZoneInfo(item.timezone) if item.timezone else None).strftime("%A, %Y-%m-%d %H:%M")
         template = prompts.REMINDER_PROMPT if item.kind == "remind" else prompts.ROUTINE_PROMPT
         label = ("Reminder: " if item.kind == "remind" else "Routine: ") + _short(item.text)
         delivery = self._claim_delivery(
