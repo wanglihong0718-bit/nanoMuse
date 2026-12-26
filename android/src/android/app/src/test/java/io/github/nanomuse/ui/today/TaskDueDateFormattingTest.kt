@@ -31,6 +31,13 @@ class TaskDueDateFormattingTest {
     }
 
     @Test
+    fun reminderClockUsesItsSavedTimezoneInsteadOfTheDeviceTimezone() {
+        val timestamp = "2026-12-26T12:00:00+08:00"
+        assertEquals("12:00", todayClockLabel(timestamp, "Asia/Shanghai"))
+        assertEquals("20:00", todayClockLabel(timestamp, "America/Los_Angeles"))
+    }
+
+    @Test
     fun invalidDatesStayVisibleRatherThanBeingSilentlyChanged() {
         assertEquals("next Tuesday", taskDueAtLabel("next Tuesday"))
     }
