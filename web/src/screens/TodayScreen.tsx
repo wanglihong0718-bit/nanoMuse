@@ -13,7 +13,7 @@ function displayTime(value: string | null | undefined): string {
 
 export function TodayScreen() {
   const t = useT();
-  const { draft } = useStore();
+  const { draft, tasksVersion } = useStore();
   const [calendar, setCalendar] = useState<CalendarData | null>(null);
   const [upcoming, setUpcoming] = useState<UpcomingData | null>(null);
   const [tasks, setTasks] = useState<StandaloneTask[]>([]);
@@ -37,6 +37,7 @@ export function TodayScreen() {
   }, [t]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh, tasksVersion]);
 
   const addTask = async () => {
     const title = taskTitle.trim();
