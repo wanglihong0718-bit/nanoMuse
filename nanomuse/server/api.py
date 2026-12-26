@@ -9,7 +9,7 @@
     DELETE /api/approvals/grants/{key}    revoke one (key = "tool" or "tool:target")
     GET  /api/goals  POST /api/goals  GET|PATCH|DELETE /api/goals/{id}  POST /api/goals/{id}/advance|steps|check-in
     POST /api/goals/{id}/proposal/accept  DELETE /api/goals/{id}/proposal   the agent's plan change
-    GET  /api/memory  POST /api/memory  DELETE /api/memory/{id}
+    GET  /api/memory  POST /api/memory  PATCH /api/memory/{id}  DELETE /api/memory/{id}
     POST /api/memory/tidy (?dry_run=1)   GET /api/memory/changes   POST /api/memory/changes/{id}/restore
     GET  /api/ideas (?refresh=1)
     GET  /api/activity                   audit tail + approvals granted
