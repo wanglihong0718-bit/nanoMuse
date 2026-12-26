@@ -348,3 +348,10 @@ The earlier phase entries above are chronological snapshots. The following later
 - Microphone/speech, notification permissions, background/resume behavior and timezone handling require real-device validation on each supported platform.
 - The current PR head has no GitHub Actions push or pull_request runs recorded. This does not establish a successful build.
 - The PR remains a Draft and must not be merged until the release gates above are completed.
+
+## Client timezone propagation
+
+- Web chat sends the browser's IANA timezone with every REST or WebSocket message. The server validates it, applies it to the active conversation's agent context, and the reminders tool inherits it when a schedule is created without an explicit timezone argument.
+- Android and iOS native agent prompts use the device timezone (TimeZone.getDefault().id / TimeZone.current.identifier) and explicitly instruct the agent to resolve relative dates, times, reminders, and recurring schedules in that timezone.
+- The reminder record stores the selected IANA timezone, so future recurring executions do not depend on the device remaining online or on the server's timezone. The active chat's transient timezone context is refreshed on each Web message; after a restart the next message supplies it again.
+- If no client timezone is available, the agent must not infer it from the server. It should ask before creating a recurring schedule.
