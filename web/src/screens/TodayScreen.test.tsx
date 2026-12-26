@@ -113,13 +113,18 @@ describe("TodayScreen", () => {
     expect(update).toHaveBeenCalledWith("task-1", { priority: "high" });
   });
 
-  it("edits a standalone task through the shared task API", async () => {
-    vi.spyOn(window, "prompt").mockReturnValue("Buy fruit");
+  it("edits a standalone task inline through the shared task API", async () => {
     const updated = { ...taskItems[0], title: "Buy fruit" };
     const update = vi.spyOn(api, "updateTask").mockResolvedValue(updated);
     await act(async () => { screen = create(createElement(TodayScreen)); });
     const edit = screen.root.findAllByType("button").find((button) => button.props["aria-label"] === "Edit task");
     await act(async () => { edit?.props.onClick(); });
+    const titleInput = screen.root.findAllByType("input").find((input) => input.props["aria-label"] === "Edit task");
+    await act(async () => { titleInput?.props.onChange({ target: { value: "Buy fruit" } }); });
+    const editForm = screen.root.findAllByType("form").find((form) =>
+      form.findAllByType("input").some((input) => input.props["aria-label"] === "Edit task")
+    );
+    await act(async () => { editForm?.props.onSubmit({ preventDefault: () => undefined }); });
     expect(update).toHaveBeenCalledWith("task-1", { title: "Buy fruit" });
   });
 
