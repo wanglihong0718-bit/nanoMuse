@@ -100,3 +100,14 @@ A person who wants a phone-based assistant to understand natural-language and vo
 - Which calendar/reminder actions are exposed through the current runtime API?
 - What voice input/output support exists today, and what native capabilities will each mobile platform require?
 - Based on repository evidence, which mobile implementation route offers the best balance of reuse, user experience, and maintenance cost?
+
+## Current implementation status (2026-12-26)
+
+- Native Android and iOS now have a distinct Today destination, separate from Feed and Goals.
+- Web now has a Today destination in its phone-style bottom bar and desktop sidebar.
+- Today aggregates today's calendar events, active reminders/routines, proactive follow-ups (including waiting replies), goal next steps and check-ins.
+- Existing reminder fire/cancel endpoints are reused. “Run now” hands the reminder/routine to the agent; it is not presented as user task completion.
+- All three surfaces reuse existing runtime stores and API contracts; no second scheduler or Today database was introduced.
+- A separate checklist-task entity with complete/reopen/edit operations remains out of scope for this slice. Calendar editing is also not included.
+- Source-level implementation and automated tests have been added, but platform builds and test suites have not yet been run. Do not describe this release as validated until Android, iOS and Web checks pass.
+
