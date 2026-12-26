@@ -279,10 +279,14 @@ func todayTaskDueDate(_ value: String) -> Date? {
 
 /// Serialize a DatePicker selection with its UTC offset so a remote server stores the
 /// intended local wall-clock time rather than interpreting it in the server's time zone.
-func todayTaskDueAtISO8601(_ date: Date) -> String {
-    let formatter = ISO8601DateFormatter()
-    formatter.timeZone = .current
-    formatter.formatOptions = [.withInternetDateTime]
+func todayTaskDueAtISO8601(
+    _ date: Date,
+    timeZone: TimeZone = .current
+) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = timeZone
+    formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ssXXXXX"
     return formatter.string(from: date)
 }
 
