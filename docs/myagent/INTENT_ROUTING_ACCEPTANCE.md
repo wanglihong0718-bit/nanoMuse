@@ -42,7 +42,7 @@
 
 - Task 截止时间在三端已按设备本地时区编辑和显示，并在写回时携带 offset。
 - Web 每次聊天通过 REST/WebSocket 上报浏览器 IANA 时区；服务端验证后注入当前会话 Agent，上下文缺失时不得把服务器时区当作用户时区。
-- Android/iOS 原生 Agent 使用设备时区构建提示词。提醒工具会继承当前会话时区；ReminderStore 保存提醒时区，重复 cadence 按该时区计算并处理夏令时。
+- Android/iOS 原生 Agent 使用设备时区构建提示词。提醒工具会继承当前会话时区；ReminderStore 保存提醒时区，重复 cadence 按该时区计算并处理夏令时。Web、Android、iOS 的 Today 提醒列表均按记录时区显示时间，并展示时区标识。
 - 历史记录中 timezone 为空的提醒仍保持旧版服务端本地时区行为。跨时区端到端测试和真实运行验证仍是发布前检查项。
 
 ## 5. 操作与安全
