@@ -86,6 +86,10 @@ def next_check_in(spec: str, after: datetime | None = None) -> datetime | None:
     day = now.date()
     for _ in range(62):  # two months is enough to hit any monthly anchor
         candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=now.tzinfo)
+        # ZoneInfo permits constructing a wall time inside a DST gap. Round-trip
+        # through UTC so a nonexistent time moves forward by the size of the gap;
+        # ambiguous fall-back times consistently use the first occurrence (fold=0).
+        candidate = candidate.astimezone(UTC).astimezone(now.tzinfo)
         fits = (
             cadence == "daily"
             or (cadence == "weekdays" and day.weekday() < 5)
