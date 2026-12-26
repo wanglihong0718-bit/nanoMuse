@@ -1107,6 +1107,23 @@ def test_side_chats_are_isolated(server):
     assert client.get(f"/api/threads/{t['id']}/events").status_code == 404
 
 
+def test_websocket_chat_applies_client_timezone(server):
+    client, service, llm = server
+    llm.script.append(LLMResponse(content="hello"))
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"kind": "auth", "token": "secret-token"})
+        assert ws.receive_json()["kind"] == "hello"
+        ws.send_json({
+            "kind": "send",
+            "thread": "main",
+            "text": "What time is it here?",
+            "timezone": "America/Los_Angeles",
+        })
+        wait_for(lambda: events_of(client, "main", "assistant"))
+    assert service.threads["main"].agent.user_timezone == "America/Los_Angeles"
+    assert "America/Los_Angeles" in llm.calls[-1]["messages"][0].content
+
+
 def test_a_thread_id_cannot_reach_outside_the_threads_folder(server):
     """A client sends the thread id, and that id names the file the conversation is written
     to: an id that walks out of the folder is refused, not obeyed."""
