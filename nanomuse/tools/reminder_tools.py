@@ -13,16 +13,23 @@ from nanomuse.tools.base import BaseTool, CallAssessment
 class Reminders(BaseTool):
     name: str = "reminders"
     description: str = (
-        "Schedule something for later, on the user's behalf. Two kinds: kind=`remind`, at that "
-        'time you simply tell the user the text ("call mum", "the parking runs out"); '
-        'kind=`task`, at that time you do the work described and report the result ("summarise '
-        'unread email", "check the weather for the ride"). Actions: `create` (text, kind, and '
-        "either `at` = 'YYYY-MM-DD HH:MM' local time for a one-off, or `repeat` = 'daily 08:00' | "
-        "'weekdays 07:30' | 'weekly mon 09:00' | 'monthly 1 09:00' for a routine), `list`, "
-        "`cancel` (reminder_id). Work out the exact time from the current date/time in your "
-        "context ('tomorrow morning' → tomorrow 09:00; 'in 20 minutes' → now + 20 min). Use this "
-        "whenever the user says remind me / every morning / at 6pm / later today; it fires whether "
-        "or not the app is open, and shows in the app under Upcoming."
+        "Schedule a time-based notification or an action the user explicitly asked to run later. "
+        "Use kind='remind' when the agent should simply tell the user something at that time "
+        "('remind me at six to call mum'); use kind='task' only when the agent should perform "
+        "the requested work then and report the result ('check tomorrow's weather at 8'). "
+        "Use this for 'remind me', 'notify me', 'tell me at 9', 'every weekday morning', "
+        "or an explicit request to do something at a scheduled time. Do NOT use it for a plain "
+        "checklist item or a deadline such as 'submit the report by Friday' unless the user "
+        "also asks for a notification or scheduled action; use the tasks tool for that. "
+        "Actions: create (text, kind, and either at='YYYY-MM-DD HH:MM' in the user's local time "
+        "for a one-off, or repeat='daily 08:00' | 'weekdays 07:30' | 'weekly mon 09:00' | "
+        "'monthly 1 09:00' for a routine), list, cancel (reminder_id). Resolve relative times "
+        "from the current date/time and timezone supplied in context. If the time, date, or "
+        "timezone cannot be determined confidently, ask one concise question instead of "
+        "guessing. 'Tomorrow morning' may use 09:00 only when the user's wording permits that "
+        "reasonable default; preserve an exact time whenever one is stated. "
+        "Scheduled reminders and routines are fired by the server scheduler, whether or not "
+        "the app is open, and appear in Upcoming."
     )
     parameters: dict[str, Any] = {
         "type": "object",
@@ -50,22 +57,17 @@ class Reminders(BaseTool):
     }
     risk: RiskLevel = RiskLevel.SAFE
     store: ReminderStore
-    # which chat a new item belongs to (the server sets this; the CLI has one chat)
     thread_of: Callable[[], str] = lambda: "main"
-    # the server hooks this to reschedule its loop when something new is due soon
     on_change: Callable[[], None] | None = None
 
     def assess(self, args: dict[str, Any]) -> CallAssessment:
         a = super().assess(args)
         action = str(args.get("action") or "?")
         if action == "create":
-            # a reminder, a routine above all, is work the model does later on its own:
-            # creating one changes state (strict mode asks); listing stays safe
             a.risk = RiskLevel.MODERATE
             when = args.get("repeat") or args.get("at") or "?"
             detail = f"{when}: {str(args.get('text') or '')[:60]}"
         elif action == "cancel":
-            # so does taking one away: the person's standing instruction stops happening
             a.risk = RiskLevel.MODERATE
             detail = str(args.get("reminder_id") or "")
         else:
@@ -98,12 +100,12 @@ class Reminders(BaseTool):
                 )
                 self._changed()
                 verb = "Routine set" if item.repeating else "Reminder set"
-                return ToolResult(output=f"{verb}.\n{item.render()}")
+                return ToolResult(output=f"{verb}.\\n{item.render()}")
             if action == "list":
                 items = self.store.list("active")
                 if not items:
                     return ToolResult(output="Nothing scheduled.")
-                return ToolResult(output="\n".join(i.render() for i in items))
+                return ToolResult(output="\\n".join(i.render() for i in items))
             if action == "cancel":
                 if not reminder_id:
                     return ToolResult.fail("`reminder_id` is required")
@@ -111,7 +113,7 @@ class Reminders(BaseTool):
                 if cancelled is None:
                     return ToolResult.fail(f"no active reminder {reminder_id}")
                 self._changed()
-                return ToolResult(output=f"Cancelled.\n{cancelled.render()}")
+                return ToolResult(output=f"Cancelled.\\n{cancelled.render()}")
             return ToolResult.fail(f"unknown action {action!r}")
         except ValueError as exc:
             return ToolResult.fail(str(exc))
