@@ -118,5 +118,6 @@ A person who wants a phone-based assistant to understand natural-language and vo
 - Task due dates and priorities can be created and edited in Web, Android and iOS. Native clients use date/time pickers, display deadlines in device-local time, and serialize explicit offsets; a due date is a deadline only and does not schedule a notification.
 - Natural-language tool guidance now distinguishes plain to-dos/deadlines from explicit time-based reminders and scheduled agent work, with Chinese and English examples.
 - Existing ReminderStore, scheduler and delivery outbox are reused for reminders; no duplicate reminder infrastructure is introduced.
+- Reminder timezone boundary remains explicit: recurring reminders currently follow server-local time. Cross-timezone recurrence is not considered complete until the user's timezone is reliably configured and tested.
 - The acceptance matrix is documented in `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
 - Automated tests, Web checks, Android Gradle build/tests, iOS build/XCTest, and physical-device validation remain unexecuted in the current environment. The implementation is source-committed but not runtime-verified.
