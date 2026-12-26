@@ -97,7 +97,9 @@ class Goals(BaseTool):
         elif action == "update":
             a.risk = RiskLevel.MODERATE
             changed = [
-                k for k in ("title", "description", "category", "due", "check_in", "timezone") if k in args
+                k
+                for k in ("title", "description", "category", "due", "check_in", "timezone")
+                if k in args
             ]
             detail = f"{gid}: {', '.join(changed)}"
         elif action == "set_status":
@@ -169,7 +171,8 @@ class Goals(BaseTool):
                     )
                     if not schedule_timezone:
                         return ToolResult.fail(
-                            "the user's timezone is unknown; ask which timezone to use before scheduling a goal check-in"
+                            "The user's timezone is unknown. Ask which timezone to use "
+                            "before scheduling a goal check-in."
                         )
                 else:
                     schedule_timezone = timezone
