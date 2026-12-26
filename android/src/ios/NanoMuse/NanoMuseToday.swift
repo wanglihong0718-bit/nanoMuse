@@ -15,7 +15,8 @@ struct NanoMuseTodayRoom: View {
     @State private var pendingEditTask: AppServerTodayTask?
     @State private var pendingDeleteTask: AppServerTodayTask?
     @State private var taskEditDraft = ""
-    @State private var taskEditDueAt = ""
+    @State private var taskEditHasDueDate = false
+    @State private var taskEditDueDate = Date()
     @State private var taskEditPriority = "normal"
     private let client = AppServerTodayClient()
 
@@ -65,9 +66,14 @@ struct NanoMuseTodayRoom: View {
             NavigationStack {
                 Form {
                     TextField(todayTaskLabel("What needs to get done?"), text: $taskEditDraft)
-                    TextField(todayTaskLabel("Due date and time (ISO format, optional)"), text: $taskEditDueAt)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    Toggle(todayTaskLabel("Set due date"), isOn: $taskEditHasDueDate)
+                    if taskEditHasDueDate {
+                        DatePicker(
+                            todayTaskLabel("Due date and time"),
+                            selection: $taskEditDueDate,
+                            displayedComponents: [.date, .hourAndMinute]
+                        )
+                    }
                     Picker(todayTaskLabel("Priority"), selection: $taskEditPriority) {
                         Text(todayTaskLabel("Low")).tag("low")
                         Text(todayTaskLabel("Normal")).tag("normal")
@@ -90,7 +96,7 @@ struct NanoMuseTodayRoom: View {
                             pendingEditTask = nil
                             Task {
                                 do {
-                                    try await client.updateTaskDetails(id: item.id, title: title, dueAt: taskEditDueAt.trimmingCharacters(in: .whitespacesAndNewlines), priority: taskEditPriority, credentials: credentials)
+                                    try await client.updateTaskDetails(id: item.id, title: title, dueAt: taskEditHasDueDate ? todayTaskDueAtISO8601(taskEditDueDate) : "", priority: taskEditPriority, credentials: credentials)
                                     await refresh(credentials)
                                 } catch { errorMessage = todayError(error) }
                             }
@@ -254,13 +260,14 @@ struct NanoMuseTodayRoom: View {
                                     Text(item.description).font(.caption).foregroundStyle(.secondary)
                                 }
                                 if let dueAt = item.dueAt, !dueAt.isEmpty {
-                                    Text(todayTaskLabel("Due") + ": " + dueAt).font(.caption).foregroundStyle(.secondary)
+                                    Text(todayTaskLabel("Due") + ": " + todayTaskDueLabel(dueAt)).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Text(todayTaskLabel("Priority") + ": " + todayTaskLabel(item.priority)).font(.caption).foregroundStyle(.secondary)
                             }
                             Button {
                                 taskEditDraft = item.title
-                                taskEditDueAt = item.dueAt ?? ""
+                                taskEditHasDueDate = item.dueAt != nil && !(item.dueAt ?? "").isEmpty
+                                taskEditDueDate = item.dueAt.flatMap(todayTaskDueDate) ?? Date()
                                 taskEditPriority = item.priority
                                 pendingEditTask = item
                             } label: {
@@ -426,6 +433,8 @@ private func todayTaskLabel(_ english: String) -> String {
         case "Normal": return "普通"
         case "High": return "高"
         case "Due": return "截止"
+        case "Set due date": return "设置截止时间"
+        case "Due date and time": return "截止日期和时间"
         case "low": return "低"
         case "normal": return "普通"
         case "high": return "高"
