@@ -192,7 +192,7 @@ private fun StructuredMemoryTab(
                     scope.launch {
                         when (val preview = client.previewTidy(credentials.baseUrl, credentials.token)) {
                             is AppServerMemoryResult.Success -> {
-                                if (preview.value.changed == 0) {
+                                if (preview.value.plannedCount == 0) {
                                     actionMessage = context.getString(R.string.nm_memory_tidy_nothing)
                                 } else tidyPreview = preview.value
                             }
@@ -426,7 +426,7 @@ private fun StructuredMemoryTab(
             title = { Text(stringResource(R.string.nm_memory_tidy_preview_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.nm_memory_tidy_preview_summary, preview.mergedCount, preview.droppedCount))
+                    Text(stringResource(R.string.nm_memory_tidy_preview_summary, preview.plannedMergeCount, preview.plannedDropCount))
                     preview.previewLines.take(5).forEach { line ->
                         Text("• $line", style = MaterialTheme.typography.bodySmall)
                     }
