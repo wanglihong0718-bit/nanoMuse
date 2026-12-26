@@ -56,6 +56,13 @@ final class AppServerTodayTests: XCTestCase {
               "title": "Learn English",
               "detail": "Practice speaking",
               "due": "2026-12-26"
+            },
+            {
+              "id": "waiting-1",
+              "kind": "waiting",
+              "title": "Reply to Alex",
+              "detail": "Need to reply",
+              "due": "2026-12-26"
             }
           ]
         }
@@ -70,5 +77,6 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertEqual(snapshot.goals.first?.progress.done, 1)
         XCTAssertEqual(snapshot.checkIns.first?.cadence, "daily 18:00")
         XCTAssertEqual(snapshot.followups.first?.detail, "Practice speaking")
+        XCTAssertEqual(snapshot.followups.last?.title, "Reply to Alex")
     }
 }
