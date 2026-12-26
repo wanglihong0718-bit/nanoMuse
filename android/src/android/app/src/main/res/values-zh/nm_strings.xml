@@ -1630,4 +1630,5 @@
     <string name="nm_today_keep">保留</string>
     <string name="nm_today_cancel_success">已取消。</string>
     <string name="nm_today_followups">待你关注</string>
+    <string name="nm_today_add_reminder">添加提醒</string>
 </resources>
