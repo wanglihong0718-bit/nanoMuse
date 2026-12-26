@@ -229,3 +229,13 @@ A first native Memory destination has been added to the Android home navigation,
 - This is a storage primitive only. No connection settings UI, URL validation, network request, or structured-memory API integration has been wired yet. The next implementation step is a connection manager that enforces HTTPS for remote hosts, allows HTTP only for loopback/private-LAN addresses under an explicit trusted-network assumption, calls `/api/health`, and then verifies the bearer token against a protected endpoint without logging it.
 
 **Validation status:** Source files have been created on `feature/myagent-mvp` and must be read back. The Android instrumentation test has not been executed; no Android build or device result is available yet.
+
+### Android app-server connection probe (2026-12-26)
+
+- Added `AppServerConnectionClient` to validate a server base URL and perform the two-step pairing handshake: unauthenticated `GET /api/health`, followed by authenticated `GET /api/state`.
+- The client requires the health response to identify a Personal Agent server and report authentication enabled before attempting the protected request. A 401/403 is surfaced as an invalid token; server response bodies and bearer credentials are not returned in errors.
+- Redirect following is disabled so the credential check cannot silently follow a server redirect. Requests have bounded connect/read/call timeouts.
+- URL policy: HTTPS is required for non-private hosts; plain HTTP is restricted to localhost, loopback IPv4, and RFC1918 IPv4 literals. URLs with user-info, query, fragment, or a non-root path are rejected. This assumes an HTTP private-LAN endpoint is on a trusted local network; it is not suitable for untrusted Wi-Fi.
+- Added JVM tests for URL policy, destination-changing URL rejection, health/auth request sequence, invalid-token handling, and refusing servers with authentication disabled.
+
+**Validation status:** The Android connection client and tests were read back from the feature branch. Neither JVM tests nor Android instrumentation tests have been executed, and no Android build has been run. Settings UI, secure credential-store wiring, and iOS implementation remain pending.
