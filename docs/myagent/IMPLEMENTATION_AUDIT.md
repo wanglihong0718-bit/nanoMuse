@@ -250,3 +250,15 @@ A first native Memory destination has been added to the Android home navigation,
 - Added English and Simplified Chinese strings. The app-server pairing remains separate from the Cloud relay sign-in and key.
 
 **Validation status:** The screen, Settings entry, navigation route, and both locale resource files were read back from the feature branch. No Android build, JVM test, instrumentation test, emulator test, or real-device test has been run. The screen currently verifies and stores pairing credentials only; it does not yet fetch structured memory. iOS Keychain storage and pairing UI remain pending.
+
+
+### Android structured memory API integration (2026-12-26)
+
+- Added `AppServerMemoryClient` for the existing Python app-server endpoints: list structured memories, load change history, forget a memory, and restore a change. Requests use the separately paired app-server bearer token; the client first re-verifies the server/auth handshake and does not expose response bodies or credentials in UI errors.
+- Updated the Android Memory tab to use the structured server memory when app-server credentials are configured. Memories are grouped by category, with source and creation/update time shown; unknown categories are preserved and displayed rather than filtered out.
+- Added explicit confirmation before forgetting a memory. Successful forget switches to change history, where not-yet-restored changes can be undone. Refresh is available for reloading server data.
+- Kept the existing Markdown file manager as a separately labelled local-memory-files view when no app server is paired. The Memory tab links to the server pairing settings; it does not silently mix Markdown files with structured facts.
+- Added JVM tests for structured item parsing (including a future/unknown category), authenticated GET and DELETE calls, change-history parsing, and restore POST behavior.
+- Added English and Simplified Chinese UI strings and wired the Memory tab to the server-pairing settings route.
+
+**Validation status:** All new/updated source, test, navigation, and resource files were read back from `feature/myagent-mvp`. The JVM tests have not been executed; no Gradle build, emulator test, or real-device test has been run. The current screen does not yet support adding/editing structured memories or the server's tidy preview/apply flow. iOS structured-memory integration remains pending.
