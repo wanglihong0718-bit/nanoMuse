@@ -10815,6 +10815,7 @@ Scheduled tasks: crontab / at / nohup loops will stop when the app is suspended,
         val runtimeContext = """
             Runtime context:
             - Current date: $dateStr ($tzId)
+            - User's local timezone: $tzId. Resolve relative dates, times, reminders, and recurring schedules in this device timezone; never substitute a server timezone.
             - Device language: $lang
             - minis-model-use models available: $modelUseCount
         """.trimIndent()
