@@ -48,10 +48,10 @@ All endpoints use the existing authenticated API and bearer token:
 ## Current platform gap
 
 - Web already consumes the structured endpoints and the `MemoryItem` / `MemoryChange` types.
-- Android's current native Memory tab reads Markdown files through `MemoryRepository`; it does not yet consume this contract.
-- iOS's current Memory screen edits Markdown files; it does not yet consume this contract.
+- Android now consumes the structured list, change-history, forget, and restore endpoints when a Python app-server pairing is configured. Without a pairing, it continues to expose the separately labelled local Markdown file manager.
+- iOS's current Memory screen still edits Markdown files; it does not yet consume this contract.
 
-This contract documents the existing server behavior; it does not claim Android/iOS API integration or cross-device parity is complete.
+This contract documents the existing server behavior. Android's first structured-memory slice is implemented but not build- or device-validated; add/edit and tidy-up controls are not yet exposed. Cross-platform parity is not complete.
 
 
 ## Connectivity and authentication boundary
