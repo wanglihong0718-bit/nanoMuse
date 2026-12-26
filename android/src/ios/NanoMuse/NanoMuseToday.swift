@@ -416,6 +416,11 @@ private func todayTaskLabel(_ english: String) -> String {
         case "No tasks yet.": return "还没有待办事项。"
         case "Edit task": return "编辑待办"
         case "Delete task?": return "确定删除这条待办吗？"
+        case "Due date and time (ISO format, optional)": return "截止日期和时间（ISO 格式，可留空）"
+        case "Priority": return "优先级"
+        case "Low": return "低"
+        case "Normal": return "普通"
+        case "High": return "高"
         default: break
         }
     }
