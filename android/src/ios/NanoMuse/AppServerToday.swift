@@ -80,6 +80,7 @@ struct AppServerTodaySnapshot: Decodable {
         case date, events, reminders, goals
         case calendarConfigured = "calendar_configured"
         case checkIns = "check_ins"
+        case followups
     }
 }
 
