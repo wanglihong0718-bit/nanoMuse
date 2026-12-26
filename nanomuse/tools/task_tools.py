@@ -34,7 +34,10 @@ class Tasks(BaseTool):
             "task_id": {"type": "string"},
             "title": {"type": "string"},
             "description": {"type": "string"},
-            "due_at": {"type": "string", "description": "Optional ISO-8601 deadline; does not trigger a notification."},
+            "due_at": {
+                "type": "string",
+                "description": "Optional ISO-8601 deadline; does not trigger a notification.",
+            },
             "priority": {"type": "string", "enum": ["low", "normal", "high"]},
             "status": {"type": "string", "enum": ["open", "done"]},
         },
