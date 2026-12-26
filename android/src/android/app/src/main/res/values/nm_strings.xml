@@ -1637,4 +1637,5 @@
     <string name="nm_today_keep">Keep</string>
     <string name="nm_today_cancel_success">Cancelled.</string>
     <string name="nm_today_followups">Needs your attention</string>
+    <string name="nm_today_add_reminder">Add reminder</string>
 </resources>
