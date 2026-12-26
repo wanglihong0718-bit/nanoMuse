@@ -209,6 +209,7 @@ class GoalBody(BaseModel):
     category: str = ""
     due: str = ""
     check_in: str = ""
+    timezone: str = Field(default="", max_length=64)
 
 
 class GoalPatch(BaseModel):
@@ -223,6 +224,7 @@ class GoalPatch(BaseModel):
     category: str | None = None
     due: str | None = None
     check_in: str | None = None
+    timezone: str | None = Field(default=None, max_length=64)
 
 
 class StepBody(BaseModel):
@@ -801,6 +803,7 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 category=body.category,
                 due=body.due,
                 check_in=body.check_in,
+                timezone=body.timezone,
             )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -824,7 +827,7 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 store.update_step(goal_id, body.step_index, body.step_status, body.step_note)
             if any(
                 v is not None
-                for v in (body.title, body.description, body.category, body.due, body.check_in)
+                for v in (body.title, body.description, body.category, body.due, body.check_in, body.timezone)
             ):
                 store.update(
                     goal_id,
@@ -833,6 +836,7 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                     category=body.category,
                     due=body.due,
                     check_in=body.check_in,
+                    timezone=body.timezone,
                 )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
