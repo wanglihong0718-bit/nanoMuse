@@ -1,0 +1,87 @@
+import { createElement } from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../api";
+import { setLocaleSetting } from "../i18n";
+import type { CalendarData, UpcomingData } from "../types";
+import { TodayScreen } from "./TodayScreen";
+
+let screen: ReactTestRenderer;
+
+function renderedText(): string {
+  const walk = (node: unknown): string => {
+    if (typeof node === "string") return node;
+    if (Array.isArray(node)) return node.map(walk).join(" ");
+    if (node && typeof node === "object" && "children" in node) return walk((node as { children: unknown }).children);
+    return "";
+  };
+  return walk(screen.toJSON());
+}
+
+const calendar = {
+  enabled: true, configured: true, today: "2026-12-26", stale: false, fetched_at: null,
+  feeds: [], events: [{
+    uid: "event-1", summary: "Dentist", start: "2026-12-26T10:00:00+08:00",
+    end: "2026-12-26T11:00:00+08:00", all_day: false, location: "Chaoyang",
+    description: "", calendar: "Personal",
+  }],
+} as CalendarData;
+
+const upcoming = {
+  proactive: true, proactivity: "balanced", interval_minutes: 30, effective_interval_minutes: 30,
+  quiet_hours: "", quiet_until: null, next_pass_at: null, busy: false, triggers: {} as never,
+  reminders: [{
+    id: "reminder-1", text: "Call mum", kind: "remind", thread: "main", status: "active",
+    next_at: "2026-12-26T12:00:00+08:00", repeat: "", created_at: "2026-12-25T10:00:00Z",
+    last_fired_at: null, fired: 0,
+  }],
+  queue: [{
+    goal_id: "goal-1", title: "Learn English", category: "learning", due: "2026-12-31",
+    overdue: false, next_step: "Practice speaking", progress: { done: 1, total: 4 },
+  }],
+  check_ins: [{ goal_id: "goal-1", title: "Learn English", at: "2026-12-26T18:00:00+08:00", cadence: "daily" }],
+  followups: [{ kind: "goal", id: "followup-1", goal_id: "goal-1", title: "Learn English", due: "2026-12-26", days_until: 0, next_step: "Practice speaking" }],
+} as UpcomingData;
+
+beforeEach(() => {
+  setLocaleSetting("en");
+  vi.spyOn(api, "calendar").mockResolvedValue(calendar);
+  vi.spyOn(api, "upcoming").mockResolvedValue(upcoming);
+});
+
+afterEach(() => {
+  if (screen) act(() => screen.unmount());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("TodayScreen", () => {
+  it("aggregates calendar, reminders, follow-ups and goal actions", async () => {
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const text = renderedText();
+    expect(text).toContain("Dentist");
+    expect(text).toContain("Call mum");
+    expect(text).toContain("Learn English");
+    expect(text).toContain("Practice speaking");
+    expect(api.calendar).toHaveBeenCalledWith(1);
+  });
+
+  it("fires a reminder through the existing API", async () => {
+    vi.spyOn(api, "fireReminder").mockResolvedValue(upcoming.reminders[0]);
+    await act(async () => { screen = create(createElement(TodayScreen)); });
+    const run = screen.root.findAllByType("button").find((button) => renderedButtonText(button) === "Run now");
+    expect(run).toBeDefined();
+    await act(async () => { run?.props.onClick(); });
+    expect(api.fireReminder).toHaveBeenCalledWith("reminder-1");
+  });
+});
+
+function renderedButtonText(button: { props: { children?: unknown } }): string {
+  const walk = (node: unknown): string => {
+    if (typeof node === "string") return node;
+    if (Array.isArray(node)) return node.map(walk).join(" ");
+    if (node && typeof node === "object" && "props" in node) return walk((node as { props: { children?: unknown } }).props.children);
+    return "";
+  };
+  return walk(button.props.children);
+}
