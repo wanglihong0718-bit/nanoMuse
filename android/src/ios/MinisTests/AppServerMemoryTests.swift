@@ -68,4 +68,43 @@ final class AppServerMemoryTests: XCTestCase {
         XCTAssertEqual(changes[0].reason, "User request")
         XCTAssertFalse(changes[0].restored)
     }
+    func testTidyPreviewDecodesPlannedChangesAndSummary() throws {
+        let json = """
+        {
+          "considered": 5,
+          "changed": 2,
+          "merged": [
+            {
+              "id": "change-merge",
+              "at": "2026-12-26T10:00:00Z",
+              "action": "merge",
+              "before": [],
+              "after": null,
+              "reason": "Duplicate facts",
+              "restored": false
+            }
+          ],
+          "dropped": [],
+          "skipped": [],
+          "planned": [
+            {
+              "op": "merge",
+              "before": ["Prefers tea", "Likes tea"],
+              "content": "Prefers tea",
+              "reason": "Duplicate facts"
+            }
+          ],
+          "lines": ["Merged duplicate facts"]
+        }
+        """.data(using: .utf8)!
+
+        let report = try JSONDecoder().decode(AppServerMemoryTidyReport.self, from: json)
+        XCTAssertEqual(report.considered, 5)
+        XCTAssertEqual(report.changed, 2)
+        XCTAssertEqual(report.merged.count, 1)
+        XCTAssertEqual(report.dropped.count, 0)
+        XCTAssertEqual(report.planned.first?.op, "merge")
+        XCTAssertEqual(report.lines.first, "Merged duplicate facts")
+    }
+
 }
