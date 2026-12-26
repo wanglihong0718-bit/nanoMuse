@@ -33,6 +33,16 @@ def test_standalone_task_api_contract(settings: Settings) -> None:
         assert listed.status_code == 200
         assert [item["id"] for item in listed.json()] == [task["id"]]
 
+        scheduled = client.patch(f"/api/tasks/{task['id']}", json={
+            "due_at": "2027-01-11T10:15:00+08:00", "priority": "low",
+        })
+        assert scheduled.status_code == 200
+        assert scheduled.json()["due_at"] == "2027-01-11T10:15:00+08:00"
+        assert scheduled.json()["priority"] == "low"
+        cleared = client.patch(f"/api/tasks/{task['id']}", json={"due_at": ""})
+        assert cleared.status_code == 200
+        assert cleared.json()["due_at"] is None
+
         edited = client.patch(f"/api/tasks/{task['id']}", json={"title": "Book dentist appointment"})
         assert edited.status_code == 200
         assert edited.json()["title"] == "Book dentist appointment"
