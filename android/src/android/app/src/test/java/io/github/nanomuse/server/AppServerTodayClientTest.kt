@@ -114,6 +114,17 @@ class AppServerTodayClientTest {
 
             server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
             server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+            server.enqueue(MockResponse().setBody("""{"id":"task-1","title":"Buy fruit","description":"","status":"open","priority":"normal","due_at":null}"""))
+            val edited = client.updateTaskTitle(baseUrl, "test-token", "task-1", "Buy fruit")
+            assertTrue(edited is AppServerTodayResult.Success)
+            server.takeRequest()
+            server.takeRequest()
+            val editRequest = server.takeRequest()
+            assertEquals("PATCH", editRequest.method)
+            assertTrue(editRequest.body.readUtf8().contains("Buy fruit"))
+
+            server.enqueue(MockResponse().setBody("""{"ok":true,"auth":true}"""))
+            server.enqueue(MockResponse().setBody("""{"ok":true}"""))
             server.enqueue(MockResponse().setBody("""{"id":"task-1","title":"Buy groceries","description":"","status":"done","priority":"normal","due_at":null}"""))
             val completed = client.setTaskStatus(baseUrl, "test-token", "task-1", "done")
             assertTrue(completed is AppServerTodayResult.Success)
