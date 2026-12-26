@@ -1,0 +1,153 @@
+import Foundation
+
+struct AppServerTodayEvent: Decodable, Identifiable, Hashable {
+    let uid: String
+    let summary: String
+    let start: String
+    let end: String
+    let allDay: Bool
+    let location: String
+    let calendar: String
+    var id: String { uid + start }
+
+    enum CodingKeys: String, CodingKey {
+        case uid, summary, start, end, location, calendar
+        case allDay = "all_day"
+    }
+}
+
+struct AppServerTodayReminder: Decodable, Identifiable, Hashable {
+    let id: String
+    let text: String
+    let kind: String
+    let status: String
+    let nextAt: String?
+    let repeatRule: String
+    let fired: Int
+
+    enum CodingKeys: String, CodingKey {
+        case id, text, kind, status, fired
+        case nextAt = "next_at"
+        case repeatRule = "repeat"
+    }
+}
+
+struct AppServerTodayGoal: Decodable, Identifiable, Hashable {
+    struct Progress: Decodable, Hashable { let done: Int; let total: Int }
+    let goalId: String
+    let title: String
+    let category: String
+    let due: String?
+    let overdue: Bool
+    let nextStep: String?
+    let progress: Progress
+    var id: String { goalId }
+
+    enum CodingKeys: String, CodingKey {
+        case title, category, due, overdue, progress
+        case goalId = "goal_id"
+        case nextStep = "next_step"
+    }
+}
+
+struct AppServerTodayCheckIn: Decodable, Identifiable, Hashable {
+    let goalId: String
+    let title: String
+    let at: String
+    let cadence: String
+    var id: String { goalId + at }
+    enum CodingKeys: String, CodingKey { case title, at, cadence; case goalId = "goal_id" }
+}
+
+struct AppServerTodaySnapshot: Decodable {
+    let date: String
+    let calendarConfigured: Bool
+    let events: [AppServerTodayEvent]
+    let reminders: [AppServerTodayReminder]
+    let goals: [AppServerTodayGoal]
+    let checkIns: [AppServerTodayCheckIn]
+
+    enum CodingKeys: String, CodingKey {
+        case date, events, reminders, goals
+        case calendarConfigured = "calendar_configured"
+        case checkIns = "check_ins"
+    }
+}
+
+enum AppServerTodayClientError: Error {
+    case invalidResponse
+    case unauthorized
+    case server
+    case connection
+}
+
+private final class AppServerTodayNoRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+struct AppServerTodayClient {
+    private func request(_ path: String, method: String = "GET",
+                         credentials: AppServerCredentials) async throws -> Data {
+        _ = try await AppServerConnectionClient.check(baseURL: credentials.baseURL, token: credentials.token)
+        let base = try AppServerConnectionClient.normalizedBaseURL(credentials.baseURL)
+        guard let url = URL(string: base + path) else { throw AppServerTodayClientError.invalidResponse }
+        let session = URLSession(configuration: .ephemeral,
+                                 delegate: AppServerTodayNoRedirectDelegate(),
+                                 delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 15
+        request.setValue("Bearer \(credentials.token)", forHTTPHeaderField: "Authorization")
+        if method == "POST" { request.httpBody = Data() }
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard let http = response as? HTTPURLResponse else { throw AppServerTodayClientError.invalidResponse }
+            if http.statusCode == 401 || http.statusCode == 403 { throw AppServerTodayClientError.unauthorized }
+            guard (200..<300).contains(http.statusCode) else { throw AppServerTodayClientError.server }
+            return data
+        } catch let error as AppServerTodayClientError {
+            throw error
+        } catch let error as AppServerConnectionError {
+            throw error
+        } catch {
+            throw AppServerTodayClientError.connection
+        }
+    }
+
+    func load(credentials: AppServerCredentials) async throws -> AppServerTodaySnapshot {
+        let calendarData = try await request("/api/calendar?days=1", credentials: credentials)
+        let upcomingData = try await request("/api/upcoming", credentials: credentials)
+        guard
+            let calendar = try? JSONSerialization.jsonObject(with: calendarData) as? [String: Any],
+            let upcoming = try? JSONSerialization.jsonObject(with: upcomingData) as? [String: Any]
+        else { throw AppServerTodayClientError.invalidResponse }
+        let combined: [String: Any] = [
+            "date": calendar["today"] as? String ?? "",
+            "calendar_configured": calendar["configured"] as? Bool ?? false,
+            "events": calendar["events"] as? [[String: Any]] ?? [],
+            "reminders": upcoming["reminders"] as? [[String: Any]] ?? [],
+            "goals": upcoming["queue"] as? [[String: Any]] ?? [],
+            "check_ins": upcoming["check_ins"] as? [[String: Any]] ?? []
+        ]
+        do { return try JSONDecoder().decode(AppServerTodaySnapshot.self, from: JSONSerialization.data(withJSONObject: combined)) }
+        catch { throw AppServerTodayClientError.invalidResponse }
+    }
+
+    func fire(id: String, credentials: AppServerCredentials) async throws {
+        _ = try await request("/api/reminders/\(path(id))/fire", method: "POST", credentials: credentials)
+    }
+
+    func cancel(id: String, credentials: AppServerCredentials) async throws {
+        _ = try await request("/api/reminders/\(path(id))", method: "DELETE", credentials: credentials)
+    }
+
+    private func path(_ value: String) -> String {
+        value.addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? value
+    }
+}
