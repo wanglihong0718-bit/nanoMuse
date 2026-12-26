@@ -376,7 +376,15 @@ private fun ConnectedTodayTab(
                         Card(modifier = Modifier.fillMaxWidth(), onClick = onOpenGoals, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Column(Modifier.padding(14.dp)) {
                                 Text(checkIn.title, fontWeight = FontWeight.SemiBold)
-                                Text("${clock(checkIn.at)} · ${checkIn.cadence}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    listOfNotNull(
+                                        todayClockLabel(checkIn.at, checkIn.timezone),
+                                        checkIn.cadence,
+                                        checkIn.timezone,
+                                    ).joinToString(" · "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
