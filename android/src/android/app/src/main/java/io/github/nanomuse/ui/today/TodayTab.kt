@@ -52,6 +52,7 @@ fun TodayTab(
     header: @Composable () -> Unit,
     onConfigureServer: () -> Unit,
     onOpenGoals: () -> Unit,
+    onCreateReminder: () -> Unit,
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context = LocalContext.current
@@ -87,6 +88,7 @@ fun TodayTab(
             credentials = credentials!!,
             onConfigureServer = onConfigureServer,
             onOpenGoals = onOpenGoals,
+            onCreateReminder = onCreateReminder,
             bottomInset = bottomInset,
         )
     }
@@ -98,6 +100,7 @@ private fun ConnectedTodayTab(
     credentials: AppServerCredentialStore.Credentials,
     onConfigureServer: () -> Unit,
     onOpenGoals: () -> Unit,
+    onCreateReminder: () -> Unit,
     bottomInset: androidx.compose.ui.unit.Dp,
 ) {
     val context = LocalContext.current
@@ -142,6 +145,7 @@ private fun ConnectedTodayTab(
             IconButton(onClick = { scope.launch { refresh() } }, enabled = !loading) {
                 Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.nm_today_refresh))
             }
+            TextButton(onClick = onCreateReminder) { Text(stringResource(R.string.nm_today_add_reminder)) }
             TextButton(onClick = onConfigureServer) { Text(stringResource(R.string.nm_today_server)) }
         }
         if (error != null) Text(error.orEmpty(), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
