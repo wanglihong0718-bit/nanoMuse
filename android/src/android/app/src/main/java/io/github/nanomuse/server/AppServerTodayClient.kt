@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -159,6 +160,8 @@ class AppServerTodayClient(
                         },
                     ),
                 )
+            } catch (_: SecurityException) {
+                AppServerTodayResult.Failure("token")
             } catch (_: IOException) {
                 AppServerTodayResult.Failure("connection")
             } catch (_: Exception) {
@@ -191,13 +194,15 @@ class AppServerTodayClient(
             val request = Request.Builder()
                 .url(baseUrl.trim().trimEnd('/') + path)
                 .header("Authorization", "Bearer $token")
-                .apply { if (method == "POST") post(okhttp3.RequestBody.create(null, ByteArray(0))) else delete() }
+                .apply { if (method == "POST") post(ByteArray(0).toRequestBody(null)) else delete() }
                 .build()
             http.newCall(request).execute().use { response ->
                 if (response.code == 401 || response.code == 403) return@withContext AppServerTodayResult.Failure("token")
                 if (!response.isSuccessful) return@withContext AppServerTodayResult.Failure("server")
                 AppServerTodayResult.Success(parse(response.body?.string().orEmpty()))
             }
+        } catch (_: SecurityException) {
+            AppServerTodayResult.Failure("token")
         } catch (_: IOException) {
             AppServerTodayResult.Failure("connection")
         } catch (_: Exception) {
