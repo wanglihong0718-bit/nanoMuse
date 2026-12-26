@@ -91,8 +91,8 @@ class TaskStore:
         now = _now()
         task_id = "t_" + uuid.uuid4().hex[:10]
         self._conn.execute(
-            "INSERT INTO tasks (id,title,description,status,priority,due_at,source,created_at,updated_at,completed_at) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO tasks (id,title,description,status,priority,due_at,source,"
+            "created_at,updated_at,completed_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
             (task_id, title, description.strip(), "open", priority, due_at, source or "user", now, now, ""),
         )
         self._conn.commit()
@@ -110,7 +110,8 @@ class TaskStore:
             ).fetchall()
         else:
             rows = self._conn.execute(
-                "SELECT * FROM tasks WHERE status=? ORDER BY CASE WHEN due_at='' THEN 1 ELSE 0 END, due_at, created_at DESC",
+                "SELECT * FROM tasks WHERE status=? ORDER BY "
+                "CASE WHEN due_at='' THEN 1 ELSE 0 END, due_at, created_at DESC",
                 (status,),
             ).fetchall()
         return [self._row(row) for row in rows]
