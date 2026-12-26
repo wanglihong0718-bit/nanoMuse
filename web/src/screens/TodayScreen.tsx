@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, CheckCircle2, Circle, Clock3, Loader2, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, Circle, Clock3, Loader2, Pencil, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
 import { api } from "../api";
 import type { CalendarData, StandaloneTask, UpcomingData } from "../types";
 import { useT } from "../i18n";
@@ -57,6 +57,19 @@ export function TodayScreen() {
     setError(null);
     try {
       const updated = await api.updateTask(task.id, { status: task.status === "done" ? "open" : "done" });
+      setTasks((current) => current.map((item) => item.id === task.id ? updated : item));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("The action failed."));
+    } finally { setBusyId(null); }
+  };
+
+  const editTask = async (task: StandaloneTask) => {
+    const title = window.prompt(t("Edit task"), task.title);
+    if (title === null || !title.trim()) return;
+    setBusyId(task.id);
+    setError(null);
+    try {
+      const updated = await api.updateTask(task.id, { title: title.trim() });
       setTasks((current) => current.map((item) => item.id === task.id ? updated : item));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("The action failed."));
@@ -142,6 +155,7 @@ export function TodayScreen() {
                   <p className={task.status === "done" ? "text-sm text-muted line-through" : "text-sm font-medium"}>{task.title}</p>
                   {task.description && <p className="mt-0.5 text-xs text-muted">{task.description}</p>}
                 </div>
+                <button type="button" aria-label={t("Edit task")} disabled={busyId === task.id} onClick={() => void editTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Pencil size={15} /></button>
                 <button type="button" aria-label={t("Delete task")} disabled={busyId === task.id} onClick={() => void removeTask(task)} className="shrink-0 rounded-lg p-2 text-muted hover:bg-surface-2 disabled:opacity-50"><Trash2 size={15} /></button>
               </article>)}
             </div>}
