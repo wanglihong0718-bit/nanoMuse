@@ -256,6 +256,11 @@ class AppServerTodayClient(
     suspend fun createTask(baseUrl: String, token: String, title: String): AppServerTodayResult<TodayTask> =
         mutate(baseUrl, token, "/api/tasks", "POST", JSONObject().put("title", title)) { item -> parseTask(JSONObject(item)) }
 
+    suspend fun updateTaskTitle(baseUrl: String, token: String, id: String, title: String): AppServerTodayResult<TodayTask> =
+        mutate(baseUrl, token, "/api/tasks/${encode(id)}", "PATCH", JSONObject().put("title", title)) { item ->
+            parseTask(JSONObject(item))
+        }
+
     suspend fun setTaskStatus(baseUrl: String, token: String, id: String, status: String): AppServerTodayResult<TodayTask> =
         mutate(baseUrl, token, "/api/tasks/${encode(id)}", "PATCH", JSONObject().put("status", status)) { item -> parseTask(JSONObject(item)) }
 
