@@ -94,14 +94,15 @@ class Reminder:
         }
 
     def render(self) -> str:
-        when = (self.repeat + (f" ({self.timezone})" if self.timezone else "")) or (self.next_at and _local(self.next_at)) or "(no time)"
+        when = (self.repeat + (f" ({self.timezone})" if self.timezone else "")) or (self.next_at and _local(self.next_at, self.timezone)) or "(no time)"
         what = "remind" if self.kind == "remind" else "do"
         return f"[{self.id}] {when} · {what}: {self.text} ({self.status})"
 
 
-def _local(iso: str) -> str:
+def _local(iso: str, timezone: str = "") -> str:
     try:
-        return datetime.fromisoformat(iso).astimezone().strftime("%Y-%m-%d %H:%M")
+        zone = ZoneInfo(timezone) if timezone else None
+        return datetime.fromisoformat(iso).astimezone(zone).strftime("%Y-%m-%d %H:%M")
     except ValueError:
         return iso
 
