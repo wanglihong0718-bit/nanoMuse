@@ -363,7 +363,7 @@ private fun ConnectedTodayTab(
                         TextButton(onClick = { taskPriorityMenuExpanded = true }) { Text(stringResource(R.string.nm_today_task_priority) + ": " + taskEditPriority) }
                         DropdownMenu(expanded = taskPriorityMenuExpanded, onDismissRequest = { taskPriorityMenuExpanded = false }) {
                             listOf("low", "normal", "high").forEach { value ->
-                                DropdownMenuItem(text = { Text(value) }, onClick = { taskEditPriority = value; taskPriorityMenuExpanded = false })
+                                DropdownMenuItem(text = { Text(stringResource(when (value) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })) }, onClick = { taskEditPriority = value; taskPriorityMenuExpanded = false })
                             }
                         }
                     }
