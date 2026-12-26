@@ -2576,6 +2576,54 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     assert client.get("/api/reminders").json() == []
 
 
+
+def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
+    client, service, llm = server
+    due = (datetime.now().astimezone() + timedelta(days=1)).replace(microsecond=0).isoformat()
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc(
+                        "tasks",
+                        action="create",
+                        title="Submit the report",
+                        due_at=due,
+                        priority="high",
+                    )
+                ]
+            ),
+            LLMResponse(content="Added the report to your tasks."),
+        ]
+    )
+    client.post("/api/threads/main/send", json={"text": "Add the report to my task list."})
+    wait_idle(service)
+    items = client.get("/api/tasks?all=1").json()
+    assert len(items) == 1
+    item = items[0]
+    assert item["title"] == "Submit the report"
+    assert item["source"] == "agent"
+    assert item["priority"] == "high"
+    assert item["due_at"] == due
+    assert item["status"] == "open"
+
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc("tasks", action="update", task_id=item["id"], status="done")
+                ]
+            ),
+            LLMResponse(content="Marked the report as complete."),
+        ]
+    )
+    client.post("/api/threads/main/send", json={"text": "I submitted the report."})
+    wait_idle(service)
+    updated = client.get("/api/tasks?all=1").json()[0]
+    assert updated["status"] == "done" and updated["completed_at"]
+
+
+
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
     the pass's — including the user's own bubble, which then landed in the Feed under
