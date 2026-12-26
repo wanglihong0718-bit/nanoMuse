@@ -73,6 +73,7 @@ data class TodaySnapshot(
     val calendarErrors: List<String>,
     val events: List<TodayCalendarEvent>,
     val reminders: List<TodayReminder>,
+    val tasks: List<TodayTask>,
     val goals: List<TodayGoalItem>,
     val checkIns: List<TodayCheckIn>,
     val followups: List<TodayFollowup>,
@@ -266,6 +267,7 @@ class AppServerTodayClient(
         token: String,
         path: String,
         method: String,
+        body: JSONObject? = null,
         parse: (String) -> T,
     ): AppServerTodayResult<T> = withContext(Dispatchers.IO) {
         val pairing = AppServerConnectionClient().check(baseUrl, token)
@@ -284,7 +286,13 @@ class AppServerTodayClient(
             val request = Request.Builder()
                 .url(baseUrl.trim().trimEnd('/') + path)
                 .header("Authorization", "Bearer $token")
-                .apply {\n                    when (method) {\n                        "POST", "PATCH" -> method(method, (body?.toString() ?: "").toRequestBody(okhttp3.MediaType.Companion.toMediaType("application/json")))\n                        else -> delete()\n                    }\n                }
+                .apply {
+                    when (method) {
+                        "POST" -> post((body?.toString() ?: "").toRequestBody("application/json".toMediaType()))
+                        "PATCH" -> patch((body?.toString() ?: "").toRequestBody("application/json".toMediaType()))
+                        else -> delete()
+                    }
+                }
                 .build()
             http.newCall(request).execute().use { response ->
                 if (response.code == 401 || response.code == 403) return@withContext AppServerTodayResult.Failure("token")
@@ -300,7 +308,16 @@ class AppServerTodayClient(
         }
     }
 
-    private fun getArray(url: String, token: String): JSONArray {\n        val request = Request.Builder().url(url).header("Authorization", "Bearer $token").get().build()\n        http.newCall(request).execute().use { response ->\n            if (response.code == 401 || response.code == 403) throw SecurityException("unauthorized")\n            if (!response.isSuccessful) throw IOException("server error")\n            return JSONArray(response.body?.string().orEmpty())\n        }\n    }\n\n    private fun getJson(url: String, token: String): JSONObject {
+    private fun getArray(url: String, token: String): JSONArray {
+        val request = Request.Builder().url(url).header("Authorization", "Bearer $token").get().build()
+        http.newCall(request).execute().use { response ->
+            if (response.code == 401 || response.code == 403) throw SecurityException("unauthorized")
+            if (!response.isSuccessful) throw IOException("server error")
+            return JSONArray(response.body?.string().orEmpty())
+        }
+    }
+
+    private fun getJson(url: String, token: String): JSONObject {
         val request = Request.Builder().url(url).header("Authorization", "Bearer $token").get().build()
         http.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403) throw SecurityException("unauthorized")
