@@ -290,14 +290,27 @@ func todayTaskDueLabel(
     timeZone: TimeZone = .current,
     locale: Locale = .current
 ) -> String {
-    guard value.contains("T") else { return value }
-    let fractional = ISO8601DateFormatter()
-    fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    let standard = ISO8601DateFormatter()
-    standard.formatOptions = [.withInternetDateTime]
-    guard let date = fractional.date(from: value) ?? standard.date(from: value) else {
-        return value
+    let date: Date?
+    if value.contains("T") {
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let standard = ISO8601DateFormatter()
+        standard.formatOptions = [.withInternetDateTime]
+        date = fractional.date(from: value) ?? standard.date(from: value)
+    } else {
+        let dayFormatter = DateFormatter()
+        dayFormatter.locale = Locale(identifier: "en_US_POSIX")
+        dayFormatter.timeZone = timeZone
+        dayFormatter.dateFormat = "yyyy-MM-dd"
+        if let day = dayFormatter.date(from: value) {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            date = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)
+        } else {
+            date = nil
+        }
     }
+    guard let date else { return value }
     let formatter = DateFormatter()
     formatter.locale = locale
     formatter.timeZone = timeZone
