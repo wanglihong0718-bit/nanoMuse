@@ -590,6 +590,7 @@ fun NanoMuseHome(
                                 HomeTab.MEMORY -> MemoryTab(
                                     header = header,
                                     memoryRepository = memoryRepository,
+                                    onConfigureServer = { navController.safeNavigate(Routes.APP_SERVER_CONNECTION) },
                                     bottomInset = bottom,
                                 )
                                 HomeTab.LIBRARY -> LibraryTab(
