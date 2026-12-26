@@ -219,3 +219,13 @@ A first native Memory destination has been added to the Android home navigation,
 - No reusable general-purpose iOS Keychain pairing abstraction was confirmed in the inspected native sources. The Cloud sign-in/session store remains a separate credential domain.
 
 **Validation status:** The test source and this audit update are committed and read back. Pytest has not been run; no workflow run was returned for this commit. Native pairing UI/client work remains pending.
+
+### Android app-server credential storage foundation (2026-12-26)
+
+- Added `AppServerCredentialStore` for the Python app-server pairing record (base URL + bearer token).
+- The record is encrypted with AES-256-GCM. Its per-install key is generated and held by Android Keystore; only IV, version, and ciphertext are persisted in app-private SharedPreferences.
+- This store deliberately does not use `EncryptedPrefsFactory.safeCreate`: that existing helper may fall back to plaintext SharedPreferences after a Keystore failure. This new store fails closed instead.
+- Added an Android instrumentation test for save/load round-trip, absence of the plaintext token in persisted preference values, and clear behavior.
+- This is a storage primitive only. No connection settings UI, URL validation, network request, or structured-memory API integration has been wired yet. The next implementation step is a connection manager that enforces HTTPS for remote hosts, allows HTTP only for loopback/private-LAN addresses under an explicit trusted-network assumption, calls `/api/health`, and then verifies the bearer token against a protected endpoint without logging it.
+
+**Validation status:** Source files have been created on `feature/myagent-mvp` and must be read back. The Android instrumentation test has not been executed; no Android build or device result is available yet.
