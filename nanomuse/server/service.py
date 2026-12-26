@@ -408,6 +408,7 @@ class MuseService:
         sources = {
             "goals.db": self.app.goals._conn,
             "reminders.db": self.app.reminders._conn,
+            "tasks.db": self.app.tasks._conn,
             "triggers.db": self.app.triggers._conn,
             "scheduled-deliveries.db": self.deliveries._conn,
         }
