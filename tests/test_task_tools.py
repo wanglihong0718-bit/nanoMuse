@@ -1,0 +1,55 @@
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from nanomuse.schema import RiskLevel
+from nanomuse.tasks import TaskStore
+from nanomuse.tools.task_tools import Tasks
+
+
+def test_tasks_tool_manages_standalone_checklist_items(tmp_path: Path) -> None:
+    store = TaskStore(tmp_path / "tasks.db")
+    changes: list[int] = []
+    tool = Tasks(store=store, on_change=lambda: changes.append(1))
+
+    missing = asyncio.run(tool.execute(action="create"))
+    assert not missing.ok
+
+    created = asyncio.run(
+        tool.execute(action="create", title="Buy groceries", description="Milk and fruit")
+    )
+    assert created.ok
+    item = store.list("open")[0]
+    assert item.title == "Buy groceries"
+    assert item.description == "Milk and fruit"
+    assert item.source == "agent"
+
+    listed = asyncio.run(tool.execute(action="list"))
+    assert listed.ok and "Buy groceries" in listed.output
+
+    edited = asyncio.run(tool.execute(action="update", task_id=item.id, title="Buy fruit"))
+    assert edited.ok
+    assert store.get(item.id).title == "Buy fruit"
+
+    completed = asyncio.run(tool.execute(action="update", task_id=item.id, status="done"))
+    assert completed.ok
+    assert store.get(item.id).status == "done"
+
+    reopened = asyncio.run(tool.execute(action="update", task_id=item.id, status="open"))
+    assert reopened.ok
+    assert store.get(item.id).status == "open"
+
+    deleted = asyncio.run(tool.execute(action="delete", task_id=item.id))
+    assert deleted.ok
+    assert store.get(item.id) is None
+    assert len(changes) == 5
+    store.close()
+
+
+def test_tasks_tool_assesses_mutations_and_keeps_list_safe(tmp_path: Path) -> None:
+    tool = Tasks(store=TaskStore(tmp_path / "tasks.db"))
+    assert tool.assess({"action": "list"}).risk == RiskLevel.SAFE
+    assert tool.assess({"action": "create", "title": "Buy milk"}).risk == RiskLevel.MODERATE
+    assert tool.assess({"action": "update", "task_id": "t_1", "status": "done"}).risk == RiskLevel.MODERATE
+    assert tool.assess({"action": "delete", "task_id": "t_1"}).risk == RiskLevel.MODERATE
