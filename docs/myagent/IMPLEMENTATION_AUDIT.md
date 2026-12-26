@@ -318,3 +318,6 @@ Added the first Android and iOS Today surfaces, reusing existing app-server APIs
 - The Today attention section also includes the separate `waiting_followup` item from `/api/upcoming` (pending reply/confirmation), not only the followups array.
 - Each platform now has an “Add reminder” shortcut that opens Chat with a reminder prompt prefilled; the actual reminder is still created through the existing assistant flow.
 - Web Today tests cover aggregation, pending replies, reminder execution and the Chat capture shortcut. Android tests cover pending replies in addition to calendar/reminder/goal parsing and reminder actions; iOS decoding tests include pending-reply data.
+
+- Calendar feed failures are surfaced separately on Android, iOS and Web so a partially available calendar is not silently presented as a complete agenda.
+- Validation blocker: the current container cannot resolve `github.com` (a fresh shallow clone failed with DNS resolution error), so repository build/test commands cannot be run locally. The latest branch head has no recorded GitHub Actions `pull_request` or `push` workflow runs. Do not report these tests as passed.
