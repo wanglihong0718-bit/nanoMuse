@@ -78,6 +78,22 @@ def test_goal_check_in_rejects_unknown_timezone(tmp_path: Path) -> None:
     store.close()
 
 
+def test_goal_tool_refuses_to_schedule_check_in_without_known_timezone(tmp_path: Path) -> None:
+    store = GoalStore(tmp_path / "goals.db")
+    tool = Goals(store=store)
+    result = asyncio.run(
+        tool.execute(
+            action="create",
+            title="Daily reading",
+            check_in="daily 08:00",
+        )
+    )
+    assert not result.ok
+    assert "timezone is unknown" in (result.error or "")
+    assert store.list("active") == []
+    store.close()
+
+
 def test_goal_tool_inherits_timezone_when_updating_check_in_cadence(tmp_path: Path) -> None:
     store = GoalStore(tmp_path / "goals.db")
     goal = store.create("Read every day")
