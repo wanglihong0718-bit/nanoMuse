@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from nanomuse.config import Settings
 from nanomuse.goals import GoalStore
+from nanomuse import prompts
 from nanomuse.llm import MockLLM
 from nanomuse.server import create_app
 from nanomuse.server.service import MuseService
@@ -165,3 +166,9 @@ def test_goal_api_accepts_and_updates_check_in_timezone(settings: Settings) -> N
             json={"timezone": "Mars/Olympus"},
         )
         assert invalid.status_code == 400
+
+
+def test_goal_tool_and_system_prompt_require_explicit_user_timezone() -> None:
+    assert "user's IANA timezone" in Goals.description
+    assert "goal `check_in` cadence" in prompts.SYSTEM_PROMPT
+    assert "Never silently substitute the server timezone" in prompts.SYSTEM_PROMPT
