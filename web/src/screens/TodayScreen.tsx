@@ -36,7 +36,6 @@ export function TodayScreen() {
     setLoading(false);
   }, [t]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => { void refresh(); }, [refresh, tasksVersion]);
 
   const addTask = async () => {
