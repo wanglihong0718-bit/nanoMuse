@@ -131,6 +131,8 @@ class SendBody(BaseModel):
     # "cloud": *Use nanoMuse Cloud this time*; this one turn runs on the account's recommended
     # chat model, the next is back on the configured model. 401 `signed_out` when signed out.
     via: str = Field("", max_length=20)
+    # IANA timezone reported by the sending client, e.g. Asia/Shanghai.
+    timezone: str = Field("", max_length=64)
 
 
 class ThreadBody(BaseModel):
@@ -749,7 +751,8 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
         thread = _thread_or_404(thread_id)
         try:
             event = svc.send(
-                thread.id, body.text, files=body.files, language=body.language, via=body.via
+                thread.id, body.text, files=body.files, language=body.language, via=body.via,
+                timezone=body.timezone,
             )
         except (ValueError, PermissionError) as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -2414,6 +2417,7 @@ async def _handle_ws_message(
                 files=[str(f) for f in files][:10] if isinstance(files, list) else None,
                 language=str(data.get("language") or "")[:20],
                 via=str(data.get("via") or "")[:20],
+                timezone=str(data.get("timezone") or "")[:64],
             )
         elif kind == "approval":
             approval_id = str(data.get("id", ""))
