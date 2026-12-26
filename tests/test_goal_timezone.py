@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import sqlite3
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from nanomuse.goals import GoalStore
+
+
+def test_goal_check_in_persists_and_uses_iana_timezone(tmp_path: Path) -> None:
+    store = GoalStore(tmp_path / "goals.db")
+    goal = store.create(
+        "Daily language practice",
+        check_in="daily 08:00",
+        timezone="Asia/Shanghai",
+    )
+    assert goal.timezone == "Asia/Shanghai"
+    next_local = datetime.fromisoformat(goal.next_check_in).astimezone(ZoneInfo("Asia/Shanghai"))
+    assert (next_local.hour, next_local.minute) == (8, 0)
+
+    updated = store.update(goal.id, timezone="America/Los_Angeles")
+    assert updated is not None
+    assert updated.timezone == "America/Los_Angeles"
+    next_local = datetime.fromisoformat(updated.next_check_in).astimezone(
+        ZoneInfo("America/Los_Angeles")
+    )
+    assert (next_local.hour, next_local.minute) == (8, 0)
+    store.close()
+
+
+def test_goal_check_in_advances_in_saved_timezone_across_dst(tmp_path: Path) -> None:
+    store = GoalStore(tmp_path / "goals.db")
+    goal = store.create(
+        "Daily walk",
+        check_in="daily 08:00",
+        timezone="America/Los_Angeles",
+    )
+    occurrence = "2027-03-07T16:00:00+00:00"  # 08:00 PST
+    store._conn.execute(
+        "UPDATE goals SET next_check_in = ? WHERE id = ?",
+        (occurrence, goal.id),
+    )
+    store._conn.commit()
+
+    fired_at = datetime(2027, 3, 7, 8, 0, 30, tzinfo=ZoneInfo("America/Los_Angeles"))
+    advanced = store.mark_checked_in(
+        goal.id,
+        now=fired_at,
+        occurrence=occurrence,
+    )
+    assert advanced is not None
+    next_local = datetime.fromisoformat(advanced.next_check_in).astimezone(
+        ZoneInfo("America/Los_Angeles")
+    )
+    assert (next_local.year, next_local.month, next_local.day, next_local.hour) == (
+        2027, 3, 8, 8
+    )
+    assert next_local.utcoffset() == timedelta(hours=-7)
+    store.close()
+
+
+def test_goal_check_in_rejects_unknown_timezone(tmp_path: Path) -> None:
+    store = GoalStore(tmp_path / "goals.db")
+    with pytest.raises(ValueError, match="unknown IANA timezone"):
+        store.create("Daily walk", check_in="daily 08:00", timezone="Mars/Olympus")
+    store.close()
+
+
+def test_existing_goals_database_migrates_timezone_column(tmp_path: Path) -> None:
+    path = tmp_path / "legacy-goals.db"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        """CREATE TABLE goals (
+            id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active', notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT '', due TEXT NOT NULL DEFAULT '',
+            check_in TEXT NOT NULL DEFAULT '', next_check_in TEXT NOT NULL DEFAULT '',
+            proposal TEXT NOT NULL DEFAULT ''
+        )"""
+    )
+    conn.commit()
+    conn.close()
+
+    store = GoalStore(path)
+    columns = {row["name"] for row in store._conn.execute("PRAGMA table_info(goals)")}
+    assert "timezone" in columns
+    store.close()
