@@ -76,6 +76,9 @@ def test_task_and_reminder_tools_describe_distinct_intents(tmp_path: Path) -> No
     assert "周五前提交报告" in prompts.SYSTEM_PROMPT
     assert "周五上午提醒我提交报告" in prompts.SYSTEM_PROMPT
     assert "runtime timezone is not proof" in reminders.description
+    at_description = reminders.parameters["properties"]["at"]["description"]
+    assert "supplied IANA timezone" in at_description
+    assert "offset-bearing ISO-8601 timestamp" in at_description
     assert "Never silently substitute the server timezone" in prompts.SYSTEM_PROMPT
     assert "daylight-saving changes" in prompts.SYSTEM_PROMPT
 
