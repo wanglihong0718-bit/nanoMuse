@@ -217,6 +217,19 @@ private fun ConnectedTodayTab(
                     }
                 }
 
+                if (data.followups.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.nm_today_followups), data.followups.size) }
+                    items(data.followups, key = { "followup:${it.id}" }) { followup ->
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(followup.title.ifBlank { followup.kind }, fontWeight = FontWeight.SemiBold)
+                                if (followup.detail.isNotBlank()) Text(followup.detail, style = MaterialTheme.typography.bodySmall)
+                                Text(listOf(followup.kind, followup.due?.let { clock(it) }).filterNotNull().joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+
                 item { SectionTitle(stringResource(R.string.nm_today_goal_next), data.goals.size) }
                 if (data.goals.isEmpty()) {
                     item { Text(stringResource(R.string.nm_today_no_goals), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
