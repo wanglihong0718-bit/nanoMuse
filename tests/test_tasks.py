@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,17 @@ def test_tasks_validate_title_priority_and_due_date(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         store.update(item.id, priority="urgent")
     assert item.due_at == "2027-01-10T09:30:00+08:00"
+    store.close()
+
+
+def test_task_list_sorts_offset_timestamps_by_absolute_time(tmp_path: Path) -> None:
+    store = TaskStore(tmp_path / "tasks.db")
+    later_utc = store.create("Later", due_at="2027-01-01T03:00:00+00:00")
+    earlier_utc = store.create("Earlier", due_at="2027-01-01T09:00:00+08:00")
+    assert datetime.fromisoformat(earlier_utc.due_at).astimezone(UTC) < datetime.fromisoformat(
+        later_utc.due_at
+    ).astimezone(UTC)
+    assert [item.id for item in store.list("open")] == [earlier_utc.id, later_utc.id]
     store.close()
 
 
