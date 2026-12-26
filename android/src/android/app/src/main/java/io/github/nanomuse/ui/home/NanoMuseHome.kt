@@ -89,6 +89,7 @@ import io.github.nanomuse.ui.header.rememberNanoMuseStatusLine
 import io.github.nanomuse.ui.ideas.IdeasTab
 import io.github.nanomuse.ui.library.LibraryTab
 import io.github.nanomuse.ui.memory.MemoryTab
+import io.github.nanomuse.ui.today.TodayTab
 import io.github.nanomuse.ui.onboarding.FirstRunSetup
 import io.github.nanomuse.ui.onboarding.FirstRunSetupScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -564,6 +565,12 @@ fun NanoMuseHome(
                                 )
                             }
                             when (page) {
+                                HomeTab.TODAY -> TodayTab(
+                                    header = header,
+                                    onConfigureServer = { navController.safeNavigate(Routes.APP_SERVER_CONNECTION) },
+                                    onOpenGoals = { tab = HomeTab.GOALS },
+                                    bottomInset = bottom,
+                                )
                                 HomeTab.FEED -> FeedTab(
                                     header = header,
                                     onDiscuss = { discussPost(it) },
