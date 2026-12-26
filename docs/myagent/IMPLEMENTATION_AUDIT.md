@@ -312,3 +312,5 @@ Added the first Android and iOS Today surfaces, reusing existing app-server APIs
 - Still unverified: Gradle build/tests, Xcode build/XCTest, simulator/device behavior. GitHub Actions currently has no recorded workflow runs for the branch head. Web Today is not implemented yet.
 - The PR remains Draft and must not be merged before build/test validation.
 
+- Web: added a Today tab/screen using the existing same-origin API client; it aggregates today's calendar events, active reminders/routines, follow-ups, goal next steps and check-ins, with explicit fire/cancel actions. Added Simplified Chinese translations and a one-day calendar query option.
+- Web typecheck/tests/build have not been run; the screen is source-complete only.
