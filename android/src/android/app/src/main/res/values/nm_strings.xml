@@ -1636,4 +1636,5 @@
     <string name="nm_today_cancel_confirm">This reminder or routine will be cancelled:\n\n%1$s</string>
     <string name="nm_today_keep">Keep</string>
     <string name="nm_today_cancel_success">Cancelled.</string>
+    <string name="nm_today_followups">Needs your attention</string>
 </resources>
