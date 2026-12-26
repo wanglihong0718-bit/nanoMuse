@@ -2298,6 +2298,9 @@ class MuseService:
         if item.status != "active":
             raise ValueError(f"reminder is {item.status}")
         thread = item.thread if item.thread in self.threads else MAIN_THREAD
+        target_thread = self.threads.get(thread) or self._make_thread(thread, thread)
+        if item.timezone:
+            target_thread.agent.user_timezone = item.timezone
         now = datetime.now(ZoneInfo(item.timezone) if item.timezone else None).strftime("%A, %Y-%m-%d %H:%M")
         template = prompts.REMINDER_PROMPT if item.kind == "remind" else prompts.ROUTINE_PROMPT
         label = ("Reminder: " if item.kind == "remind" else "Routine: ") + _short(item.text)
