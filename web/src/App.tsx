@@ -1,4 +1,4 @@
-import { LayoutGrid, Lightbulb, Loader2, MessageCircle, Newspaper, SquareCheckBig, WifiOff } from "lucide-react";
+import { CalendarDays, LayoutGrid, Lightbulb, Loader2, MessageCircle, Newspaper, SquareCheckBig, WifiOff } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { api, setToken } from "./api";
 import { BrandMark } from "./components/BrandMark";
@@ -12,6 +12,7 @@ import { desktopBridge } from "./desktop";
 import { Sidebar } from "./components/Sidebar";
 import { ChatScreen } from "./screens/ChatScreen";
 import { FeedScreen } from "./screens/FeedScreen";
+import { TodayScreen } from "./screens/TodayScreen";
 import { SignInGate } from "./screens/SignInGate";
 import { signInDoorNeeded } from "./gate";
 import { useStore, type Tab } from "./store";
@@ -43,10 +44,11 @@ function Loading() {
   );
 }
 
-/** The five glyphs: outlined at rest, filled with the button's own ink when selected. The fill is the state. */
+/** The six glyphs: outlined at rest, filled with the button's own ink when selected. The fill is the state. */
 const glyph = (active: boolean) => ({ size: 26, strokeWidth: active ? 2 : 1.7, fill: active ? "currentColor" : "none", fillOpacity: active ? 0.18 : 0 });
 const TABS: Array<{ id: Tab; label: string; icon: (active: boolean) => ReactNode }> = [
   { id: "chat", label: "Chat", icon: (a) => <MessageCircle {...glyph(a)} /> },
+  { id: "today", label: "Today", icon: (a) => <CalendarDays {...glyph(a)} /> },
   { id: "feed", label: "Feed", icon: (a) => <Newspaper {...glyph(a)} /> },
   { id: "ideas", label: "Ideas", icon: (a) => <Lightbulb {...glyph(a)} /> },
   { id: "goals", label: "Goals", icon: (a) => <SquareCheckBig {...glyph(a)} /> },
@@ -158,6 +160,7 @@ export default function App() {
           <ErrorBoundary resetKey={`${state.tab}:${state.activeThread}`}>
             <Suspense fallback={<Loading />}>
               {state.tab === "chat" && <ChatScreen key={composerDrafts.scope} drafts={composerDrafts.texts} />}
+              {state.tab === "today" && <TodayScreen />}
               {state.tab === "feed" && <FeedScreen />}
               {state.tab === "ideas" && <IdeasScreen />}
               {state.tab === "goals" && <GoalsScreen />}
@@ -174,7 +177,7 @@ export default function App() {
             </Suspense>
           </ErrorBoundary>
         </main>
-        {/* Muse's bottom bar, as the Android app draws it: a floating frosted-glass pill, five glyphs,
+        {/* Muse's bottom bar, as the Android app draws it: a floating frosted-glass pill, six glyphs,
             icons only. The pill sits 12px above the bottom edge, blurs what is behind it and carries
             a hairline edge; the current tab shows its filled glyph on an ink indicator (black in the
             light theme, white in the dark one, the glyph in the opposite colour), the others stay
