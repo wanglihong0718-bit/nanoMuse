@@ -150,7 +150,8 @@ class Goal:
     next_check_in: str = ""
     # a plan change the agent suggested and the user has not answered yet
     proposal: dict | None = None
-    # IANA zone for this goal's recurring check-in cadence; empty keeps legacy server-local behavior.
+    # IANA zone for this goal's recurring check-in cadence; empty keeps legacy
+    # server-local behavior.
     timezone: str = ""
 
     @property
@@ -280,7 +281,8 @@ class GoalStore:
         )
         self._conn.execute(
             "INSERT INTO goals (id,title,description,status,notes,created_at,updated_at,"
-            "category,due,check_in,next_check_in,proposal,timezone) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "category,due,check_in,next_check_in,proposal,timezone) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 gid,
                 title,
