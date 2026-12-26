@@ -2597,13 +2597,6 @@ def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
         ]
     )
     client.post("/api/threads/main/send", json={"text": "Add the report to my task list."})
-    approval = wait_for(
-        lambda: [e for e in events_of(client, kind="approval") if e["status"] == "pending"]
-    )[0]
-    client.post(
-        f"/api/approvals/{approval['id']}",
-        json={"approved": True, "scope": "once"},
-    )
     wait_idle(service)
     items = client.get("/api/tasks?all=1").json()
     assert len(items) == 1
@@ -2625,13 +2618,6 @@ def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
         ]
     )
     client.post("/api/threads/main/send", json={"text": "I submitted the report."})
-    approval = wait_for(
-        lambda: [e for e in events_of(client, kind="approval") if e["status"] == "pending"]
-    )[0]
-    client.post(
-        f"/api/approvals/{approval['id']}",
-        json={"approved": True, "scope": "once"},
-    )
     wait_idle(service)
     updated = client.get("/api/tasks?all=1").json()[0]
     assert updated["status"] == "done" and updated["completed_at"]
