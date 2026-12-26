@@ -30,6 +30,15 @@ data class TodayReminder(
     val fired: Int,
 )
 
+data class TodayTask(
+    val id: String,
+    val title: String,
+    val description: String,
+    val status: String,
+    val priority: String,
+    val dueAt: String?,
+)
+
 data class TodayGoalItem(
     val id: String,
     val title: String,
@@ -101,6 +110,7 @@ class AppServerTodayClient(
                 val base = baseUrl.trim().trimEnd('/')
                 val calendar = getJson("$base/api/calendar?days=1", token)
                 val upcoming = getJson("$base/api/upcoming", token)
+                val taskList = getArray("$base/api/tasks?all=1", token)
                 val reminders = upcoming.optJSONArray("reminders") ?: JSONArray()
                 val queue = upcoming.optJSONArray("queue") ?: JSONArray()
                 val checkIns = upcoming.optJSONArray("check_ins") ?: JSONArray()
@@ -132,6 +142,19 @@ class AppServerTodayClient(
                                     allDay = event.optBoolean("all_day", false),
                                     location = event.optString("location"),
                                     calendar = event.optString("calendar"),
+                                )
+                            }
+                        },
+                        tasks = (0 until taskList.length()).mapNotNull { index ->
+                            taskList.optJSONObject(index)?.let { item ->
+                                val id = item.optString("id")
+                                if (id.isBlank()) null else TodayTask(
+                                    id = id,
+                                    title = item.optString("title"),
+                                    description = item.optString("description"),
+                                    status = item.optString("status"),
+                                    priority = item.optString("priority"),
+                                    dueAt = item.optString("due_at").takeIf { it.isNotBlank() && it != "null" },
                                 )
                             }
                         },
@@ -228,6 +251,15 @@ class AppServerTodayClient(
             parseReminder(JSONObject(item))
         }
 
+    suspend fun createTask(baseUrl: String, token: String, title: String): AppServerTodayResult<TodayTask> =
+        mutate(baseUrl, token, "/api/tasks", "POST", JSONObject().put("title", title)) { item -> parseTask(JSONObject(item)) }
+
+    suspend fun setTaskStatus(baseUrl: String, token: String, id: String, status: String): AppServerTodayResult<TodayTask> =
+        mutate(baseUrl, token, "/api/tasks/${encode(id)}", "PATCH", JSONObject().put("status", status)) { item -> parseTask(JSONObject(item)) }
+
+    suspend fun deleteTask(baseUrl: String, token: String, id: String): AppServerTodayResult<Boolean> =
+        mutate(baseUrl, token, "/api/tasks/${encode(id)}", "DELETE") { true }
+
     private suspend fun <T> mutate(
         baseUrl: String,
         token: String,
@@ -251,7 +283,7 @@ class AppServerTodayClient(
             val request = Request.Builder()
                 .url(baseUrl.trim().trimEnd('/') + path)
                 .header("Authorization", "Bearer $token")
-                .apply { if (method == "POST") post(ByteArray(0).toRequestBody(null)) else delete() }
+                .apply {\n                    when (method) {\n                        "POST", "PATCH" -> method(method, (body?.toString() ?: "").toRequestBody(okhttp3.MediaType.Companion.toMediaType("application/json")))\n                        else -> delete()\n                    }\n                }
                 .build()
             http.newCall(request).execute().use { response ->
                 if (response.code == 401 || response.code == 403) return@withContext AppServerTodayResult.Failure("token")
@@ -267,7 +299,7 @@ class AppServerTodayClient(
         }
     }
 
-    private fun getJson(url: String, token: String): JSONObject {
+    private fun getArray(url: String, token: String): JSONArray {\n        val request = Request.Builder().url(url).header("Authorization", "Bearer $token").get().build()\n        http.newCall(request).execute().use { response ->\n            if (response.code == 401 || response.code == 403) throw SecurityException("unauthorized")\n            if (!response.isSuccessful) throw IOException("server error")\n            return JSONArray(response.body?.string().orEmpty())\n        }\n    }\n\n    private fun getJson(url: String, token: String): JSONObject {
         val request = Request.Builder().url(url).header("Authorization", "Bearer $token").get().build()
         http.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403) throw SecurityException("unauthorized")
@@ -275,6 +307,15 @@ class AppServerTodayClient(
             return JSONObject(response.body?.string().orEmpty())
         }
     }
+
+    private fun parseTask(item: JSONObject) = TodayTask(
+        id = item.optString("id"),
+        title = item.optString("title"),
+        description = item.optString("description"),
+        status = item.optString("status"),
+        priority = item.optString("priority"),
+        dueAt = item.optString("due_at").takeIf { it.isNotBlank() && it != "null" },
+    )
 
     private fun parseReminder(item: JSONObject) = TodayReminder(
         id = item.optString("id"),
