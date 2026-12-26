@@ -59,6 +59,14 @@ struct AppServerTodayCheckIn: Decodable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey { case title, at, cadence; case goalId = "goal_id" }
 }
 
+struct AppServerTodayFollowup: Decodable, Identifiable, Hashable {
+    let id: String
+    let kind: String
+    let title: String
+    let detail: String
+    let due: String?
+}
+
 struct AppServerTodaySnapshot: Decodable {
     let date: String
     let calendarConfigured: Bool
@@ -66,6 +74,7 @@ struct AppServerTodaySnapshot: Decodable {
     let reminders: [AppServerTodayReminder]
     let goals: [AppServerTodayGoal]
     let checkIns: [AppServerTodayCheckIn]
+    let followups: [AppServerTodayFollowup]
 
     enum CodingKeys: String, CodingKey {
         case date, events, reminders, goals
@@ -127,13 +136,25 @@ struct AppServerTodayClient {
             let calendar = try? JSONSerialization.jsonObject(with: calendarData) as? [String: Any],
             let upcoming = try? JSONSerialization.jsonObject(with: upcomingData) as? [String: Any]
         else { throw AppServerTodayClientError.invalidResponse }
+        let rawFollowups = upcoming["followups"] as? [[String: Any]] ?? []
+        let followups = rawFollowups.map { item -> [String: Any] in
+            let titles = item["titles"] as? [String] ?? []
+            return [
+                "id": item["id"] as? String ?? UUID().uuidString,
+                "kind": item["kind"] as? String ?? "followup",
+                "title": item["title"] as? String ?? titles.joined(separator: " · "),
+                "detail": item["next_step"] as? String ?? item["detail"] as? String ?? item["note"] as? String ?? "",
+                "due": item["due"] as? String ?? item["start"] as? String ?? ""
+            ]
+        }
         let combined: [String: Any] = [
             "date": calendar["today"] as? String ?? "",
             "calendar_configured": calendar["configured"] as? Bool ?? false,
             "events": calendar["events"] as? [[String: Any]] ?? [],
             "reminders": upcoming["reminders"] as? [[String: Any]] ?? [],
             "goals": upcoming["queue"] as? [[String: Any]] ?? [],
-            "check_ins": upcoming["check_ins"] as? [[String: Any]] ?? []
+            "check_ins": upcoming["check_ins"] as? [[String: Any]] ?? [],
+            "followups": followups
         ]
         do { return try JSONDecoder().decode(AppServerTodaySnapshot.self, from: JSONSerialization.data(withJSONObject: combined)) }
         catch { throw AppServerTodayClientError.invalidResponse }
