@@ -32,6 +32,20 @@ struct AppServerTodayReminder: Decodable, Identifiable, Hashable {
     }
 }
 
+struct AppServerTodayTask: Decodable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    let description: String
+    let status: String
+    let priority: String
+    let dueAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, description, status, priority
+        case dueAt = "due_at"
+    }
+}
+
 struct AppServerTodayGoal: Decodable, Identifiable, Hashable {
     struct Progress: Decodable, Hashable { let done: Int; let total: Int }
     let goalId: String
@@ -73,6 +87,7 @@ struct AppServerTodaySnapshot: Decodable {
     let calendarErrors: [String]
     let events: [AppServerTodayEvent]
     let reminders: [AppServerTodayReminder]
+    let tasks: [AppServerTodayTask]
     let goals: [AppServerTodayGoal]
     let checkIns: [AppServerTodayCheckIn]
     let followups: [AppServerTodayFollowup]
@@ -103,7 +118,7 @@ private final class AppServerTodayNoRedirectDelegate: NSObject, URLSessionTaskDe
 }
 
 struct AppServerTodayClient {
-    private func request(_ path: String, method: String = "GET",
+    private func request(_ path: String, method: String = "GET", body: Data? = nil,
                          credentials: AppServerCredentials) async throws -> Data {
         _ = try await AppServerConnectionClient.check(baseURL: credentials.baseURL, token: credentials.token)
         let base = try AppServerConnectionClient.normalizedBaseURL(credentials.baseURL)
@@ -116,7 +131,9 @@ struct AppServerTodayClient {
         request.httpMethod = method
         request.timeoutInterval = 15
         request.setValue("Bearer \(credentials.token)", forHTTPHeaderField: "Authorization")
-        if method == "POST" { request.httpBody = Data() }
+        if method == "POST" { request.httpBody = body ?? Data() }
+        if method == "PATCH" { request.httpBody = body ?? Data() }
+        if method == "POST" || method == "PATCH" { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { throw AppServerTodayClientError.invalidResponse }
@@ -135,9 +152,11 @@ struct AppServerTodayClient {
     func load(credentials: AppServerCredentials) async throws -> AppServerTodaySnapshot {
         let calendarData = try await request("/api/calendar?days=1", credentials: credentials)
         let upcomingData = try await request("/api/upcoming", credentials: credentials)
+        let tasksData = try await request("/api/tasks?all=1", credentials: credentials)
         guard
             let calendar = try? JSONSerialization.jsonObject(with: calendarData) as? [String: Any],
-            let upcoming = try? JSONSerialization.jsonObject(with: upcomingData) as? [String: Any]
+            let upcoming = try? JSONSerialization.jsonObject(with: upcomingData) as? [String: Any],
+            let tasks = try? JSONSerialization.jsonObject(with: tasksData) as? [[String: Any]]
         else { throw AppServerTodayClientError.invalidResponse }
         var rawFollowups = upcoming["followups"] as? [[String: Any]] ?? []
         if let waiting = upcoming["waiting_followup"] as? [String: Any] {
@@ -171,12 +190,27 @@ struct AppServerTodayClient {
             "calendar_errors": feedErrors,
             "events": calendar["events"] as? [[String: Any]] ?? [],
             "reminders": upcoming["reminders"] as? [[String: Any]] ?? [],
+            "tasks": tasks,
             "goals": upcoming["queue"] as? [[String: Any]] ?? [],
             "check_ins": upcoming["check_ins"] as? [[String: Any]] ?? [],
             "followups": followups
         ]
         do { return try JSONDecoder().decode(AppServerTodaySnapshot.self, from: JSONSerialization.data(withJSONObject: combined)) }
         catch { throw AppServerTodayClientError.invalidResponse }
+    }
+
+    func createTask(title: String, credentials: AppServerCredentials) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["title": title])
+        _ = try await request("/api/tasks", method: "POST", body: body, credentials: credentials)
+    }
+
+    func setTaskStatus(id: String, status: String, credentials: AppServerCredentials) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["status": status])
+        _ = try await request("/api/tasks/\(path(id))", method: "PATCH", body: body, credentials: credentials)
+    }
+
+    func deleteTask(id: String, credentials: AppServerCredentials) async throws {
+        _ = try await request("/api/tasks/\(path(id))", method: "DELETE", credentials: credentials)
     }
 
     func fire(id: String, credentials: AppServerCredentials) async throws {
