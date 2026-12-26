@@ -196,6 +196,12 @@ struct MemoryManagementView: View {
     @State private var errorMessage: String?
     @State private var pendingForget: AppServerMemoryItem?
     @State private var showForgetConfirmation = false
+    @State private var showEditor = false
+    @State private var editingMemory: AppServerMemoryItem?
+    @State private var editorContent = ""
+    @State private var editorCategory = "profile"
+    @State private var tidyPreview: AppServerMemoryTidyReport?
+    @State private var showTidyConfirmation = false
 
     private let client = AppServerMemoryClient()
 
@@ -342,9 +348,22 @@ struct MemoryManagementView: View {
                         Section(categoryTitle(group.key)) {
                             ForEach(group.values) { item in
                                 VStack(alignment: .leading, spacing: 7) {
-                                    Text(item.content)
-                                        .font(.body)
-                                        .textSelection(.enabled)
+                                    HStack(alignment: .top) {
+                                        Text(item.content)
+                                            .font(.body)
+                                            .textSelection(.enabled)
+                                        Spacer(minLength: 8)
+                                        Button {
+                                            editingMemory = item
+                                            editorContent = item.content
+                                            editorCategory = item.category
+                                            showEditor = true
+                                        } label: {
+                                            Image(systemName: "pencil")
+                                        }
+                                        .buttonStyle(.borderless)
+                                        .accessibilityLabel("Edit memory")
+                                    }
                                     HStack(spacing: 8) {
                                         if !item.source.isEmpty {
                                             Label(item.source, systemImage: "tray")
@@ -386,7 +405,36 @@ struct MemoryManagementView: View {
             if isLoading { ProgressView() }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    editingMemory = nil
+                    editorContent = ""
+                    editorCategory = "profile"
+                    showEditor = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Add memory")
+                if memories.count >= 2 {
+                    Button {
+                        Task {
+                            do {
+                                let report = try await client.previewTidy(credentials: credentials)
+                                if report.changed > 0 {
+                                    tidyPreview = report
+                                    showTidyConfirmation = true
+                                } else {
+                                    errorMessage = "Nothing needs tidying."
+                                }
+                            } catch {
+                                errorMessage = memoryErrorText(error)
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "sparkles")
+                    }
+                    .accessibilityLabel("Preview memory tidy-up")
+                }
                 Button {
                     load(credentials)
                 } label: {
@@ -395,6 +443,44 @@ struct MemoryManagementView: View {
                 .disabled(isLoading)
                 .accessibilityLabel("Refresh memory")
             }
+        }
+        .sheet(isPresented: $showEditor) {
+            NavigationStack {
+                Form {
+                    Section("Memory") {
+                        TextEditor(text: $editorContent)
+                            .frame(minHeight: 110)
+                        TextField("Category", text: $editorCategory)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
+                }
+                .navigationTitle(editingMemory == nil ? "Add memory" : "Edit memory")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { showEditor = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            saveMemory(credentials: credentials)
+                        }
+                        .disabled(editorContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                  editorCategory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                  isLoading)
+                    }
+                }
+            }
+        }
+        .alert("Apply memory tidy-up?", isPresented: $showTidyConfirmation) {
+            Button("Cancel", role: .cancel) { tidyPreview = nil }
+            Button("Apply") { applyTidy(credentials: credentials) }
+        } message: {
+            let report = tidyPreview
+            Text(report.map {
+                "This pass will merge \($0.merged.count) groups and remove \($0.dropped.count) items. You can undo each change in history.\n\n" +
+                $0.planned.prefix(4).map { $0.reason ?? $0.op }.joined(separator: "\n")
+            } ?? "Review the proposed changes before applying.")
         }
         .refreshable { await refresh(credentials) }
     }
@@ -429,6 +515,43 @@ struct MemoryManagementView: View {
             errorMessage = nil
         } catch {
             errorMessage = memoryErrorText(error)
+        }
+    }
+
+    private func saveMemory(credentials: AppServerCredentials) {
+        let content = editorContent.trimmingCharacters(in: .whitespacesAndNewlines)
+        let category = editorCategory.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !content.isEmpty, !category.isEmpty else { return }
+        Task {
+            isLoading = true
+            do {
+                if let editingMemory {
+                    _ = try await client.update(id: editingMemory.id, content: content, category: category, credentials: credentials)
+                } else {
+                    _ = try await client.add(content: content, category: category, credentials: credentials)
+                }
+                showEditor = false
+                self.editingMemory = nil
+                await refresh(credentials)
+            } catch {
+                errorMessage = memoryErrorText(error)
+            }
+            isLoading = false
+        }
+    }
+
+    private func applyTidy(credentials: AppServerCredentials) {
+        Task {
+            isLoading = true
+            do {
+                _ = try await client.tidy(credentials: credentials)
+                tidyPreview = nil
+                showingHistory = true
+                await refresh(credentials)
+            } catch {
+                errorMessage = memoryErrorText(error)
+            }
+            isLoading = false
         }
     }
 
