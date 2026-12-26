@@ -3,6 +3,7 @@ import SwiftUI
 struct NanoMuseTodayRoom: View {
     var chrome: NanoMuseRoomChrome
     var onOpenGoals: () -> Void
+    var onCreateReminder: () -> Void
 
     @State private var credentials = AppServerCredentialStore.load()
     @State private var snapshot: AppServerTodaySnapshot?
@@ -87,6 +88,10 @@ struct NanoMuseTodayRoom: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Spacer()
+                    Button(action: onCreateReminder) {
+                        Label(AppLocalized("Add reminder"), systemImage: "plus")
+                    }
+                    .font(.footnote)
                     Button {
                         Task { await refresh(credentials) }
                     } label: {
