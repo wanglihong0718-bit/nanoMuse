@@ -1585,4 +1585,23 @@
     <string name="nm_memory_category_constraint">Constraints</string>
     <string name="nm_memory_category_general">General</string>
     <string name="nm_memory_category_approval_feedback">Approval feedback</string>
+
+    <string name="nm_memory_add">Add memory</string>
+    <string name="nm_memory_edit">Edit memory</string>
+    <string name="nm_memory_add_title">Add a memory</string>
+    <string name="nm_memory_edit_title">Edit memory</string>
+    <string name="nm_memory_content">Memory content</string>
+    <string name="nm_memory_category">Category</string>
+    <string name="nm_memory_cancel">Cancel</string>
+    <string name="nm_memory_save">Save</string>
+    <string name="nm_memory_add_success">Memory added.</string>
+    <string name="nm_memory_edit_success">Memory updated. You can undo it in change history.</string>
+    <string name="nm_memory_tidy">Tidy up memories</string>
+    <string name="nm_memory_tidy_nothing">Nothing needs tidying.</string>
+    <string name="nm_memory_tidy_preview_title">Review tidy-up</string>
+    <string name="nm_memory_tidy_preview_summary">This will merge %1$d groups and remove %2$d items.</string>
+    <string name="nm_memory_tidy_more">And %1$d more changes.</string>
+    <string name="nm_memory_tidy_undo_note">You can undo each change in change history.</string>
+    <string name="nm_memory_tidy_apply">Apply tidy-up</string>
+    <string name="nm_memory_tidy_done">Tidy-up complete: %1$d merged, %2$d removed.</string>
 </resources>
