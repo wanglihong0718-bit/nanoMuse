@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from nanomuse.goals.store import next_check_in
 from nanomuse.reminders import ReminderStore, parse_when
 from nanomuse.schema import RiskLevel
 from nanomuse.tools import Reminders
