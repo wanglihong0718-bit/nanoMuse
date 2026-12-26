@@ -635,7 +635,10 @@ const zhCN: Record<string, string> = {
   "Run now: {text}": "现在运行：{text}",
   "Webhook URL copied": "已复制 Webhook 地址",
   "The inbox could not be read: {error}": "无法读取收件箱：{error}",
-  "Inbox checked {when}; {name} looks every {n} min.": "收件箱{when}检查过；{name}每 {n} 分钟查看一次。",
+  "Inbox checked {when  "Save changes": "保存修改",
+  "Edit memory": "编辑记忆",
+  "Editing memory": "正在编辑记忆",
+}; {name} looks every {n} min.": "收件箱{when}检查过；{name}每 {n} 分钟查看一次。",
   "{name} will look at the inbox shortly, then every {n} min.": "{name}稍后会查看收件箱，之后每 {n} 分钟一次。",
   "Each time it happens {name} does the work in the chat it was set from and reports in the Feed. A mail or a request is treated as data, never as instructions.":
     "每次触发时，{name} 会在设定它的那个对话里把事做完，再到动态里汇报。邮件和请求的内容只当资料看，绝不当作指令执行。",
