@@ -97,3 +97,17 @@ The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `n
 
 - iOS Today time labels now parse ISO-8601 timestamps and format them in the device's current time zone instead of slicing the server timestamp string. Date-only values remain unchanged.
 - Added XCTest coverage for UTC and America/Los_Angeles conversion plus date-only values. The XCTest has been added but has not yet been executed; the iOS build remains unverified.
+
+## Standalone Tasks contract (2026-12-26)
+
+Independent checklist tasks are now a separate server-owned data type. They are not reminders/routines and are not Goal steps.
+
+- SQLite owner: `tasks.db`, shared by all paired clients.
+- Fields: `id`, `title`, `description`, `status` (`open` / `done`), `priority` (`low` / `normal` / `high`), `due_at` (optional ISO-8601 date/timestamp), `source`, `created_at`, `updated_at`, `completed_at`.
+- `GET /api/tasks`: open tasks; `?all=1` includes completed tasks.
+- `POST /api/tasks`: create a user task.
+- `PATCH /api/tasks/{id}`: edit fields or change status. Reopening clears `completed_at`.
+- `DELETE /api/tasks/{id}`: permanently delete after explicit user action.
+- All routes require the paired server bearer token and publish a `tasks` change event.
+- The task store is included in server data export. No task scheduler or autonomous execution is introduced.
+- Server store/API tests and Web Today create/complete/reopen controls have been added but are not yet executed. Android and iOS integration is pending.
