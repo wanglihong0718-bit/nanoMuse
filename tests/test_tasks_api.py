@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 from fastapi.testclient import TestClient
 
 from nanomuse.config import Settings
