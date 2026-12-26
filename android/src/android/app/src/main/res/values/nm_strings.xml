@@ -1645,6 +1645,9 @@
     <string name="nm_today_delete_task_title">Delete this task?</string>
     <string name="nm_today_edit_task">Edit</string>
     <string name="nm_today_edit_task_title">Edit task</string>
+    <string name="nm_today_task_title">Task title</string>
+    <string name="nm_today_task_due_at">Due date and time (ISO format, optional)</string>
+    <string name="nm_today_task_priority">Priority</string>
     <string name="nm_today_save_task">Save</string>
     <string name="nm_today_no_tasks">No tasks yet.</string>
 </resources>
