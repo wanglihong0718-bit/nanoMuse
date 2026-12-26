@@ -72,11 +72,15 @@ struct NanoMuseTodayRoom: View {
                         Button(AppLocalized("Save")) {
                             let title = taskEditDraft.trimmingCharacters(in: .whitespacesAndNewlines)
                             guard !title.isEmpty else { return }
+                            guard let credentials else {
+                                pendingEditTask = nil
+                                return
+                            }
                             pendingEditTask = nil
                             Task {
                                 do {
-                                    try await client.updateTaskTitle(id: item.id, title: title, credentials: credentials!)
-                                    await refresh(credentials!)
+                                    try await client.updateTaskTitle(id: item.id, title: title, credentials: credentials)
+                                    await refresh(credentials)
                                 } catch { errorMessage = todayError(error) }
                             }
                         }
