@@ -111,4 +111,4 @@ Independent checklist tasks are now a separate server-owned data type. They are 
 - `DELETE /api/tasks/{id}`: permanently delete after explicit user action.
 - All routes require the paired server bearer token and publish a `tasks` change event.
 - The task store is included in server data export. No task scheduler or autonomous execution is introduced.
-- Server store/API tests and Web Today create/complete/reopen/delete controls have been added. Android and iOS Today clients now load the same server-owned task list and support create, edit, complete and reopen; Web additionally supports delete. iOS decoder coverage and Android client request tests have been added. None of these tests or platform builds have been executed yet.
+- Server store/API tests and Web Today create/complete/reopen/delete controls have been added. Android, iOS and Web Today clients now load the same server-owned task list and support create, edit, complete, reopen and confirmed delete. iOS decoder coverage and Android client request tests have been added. None of these tests or platform builds have been executed yet.
