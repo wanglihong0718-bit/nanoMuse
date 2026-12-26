@@ -49,6 +49,7 @@ from nanomuse.search import WebSearchProvider
 from nanomuse.sentinel import AuditLog, Sentinel
 from nanomuse.sentinel.review import ReviewClient, SentinelReviewer
 from nanomuse.skills import SkillLibrary
+from nanomuse.tasks import TaskStore
 from nanomuse.tools import (
     AskUser,
     Browser,
@@ -76,7 +77,6 @@ from nanomuse.tools import (
 )
 from nanomuse.tools.computer import ComputerAct, ComputerScreen, ComputerTask
 from nanomuse.tools.phone import PhoneAct, PhoneScreen, PhoneTask
-from nanomuse.tasks import TaskStore
 from nanomuse.triggers import TriggerStore
 from nanomuse.ui import UI
 from nanomuse.vault import CredentialVault
