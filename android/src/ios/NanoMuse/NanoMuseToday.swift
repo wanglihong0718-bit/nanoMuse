@@ -1,0 +1,247 @@
+import SwiftUI
+
+struct NanoMuseTodayRoom: View {
+    var chrome: NanoMuseRoomChrome
+    var onOpenGoals: () -> Void
+
+    @State private var credentials = AppServerCredentialStore.load()
+    @State private var snapshot: AppServerTodaySnapshot?
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+    @State private var notice: String?
+    @State private var pendingCancel: AppServerTodayReminder?
+    private let client = AppServerTodayClient()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NanoMuseRoomHeader(chrome: chrome) {
+                NanoMuseRoomMenu(chrome: chrome) {
+                    NavigationLink {
+                        AppServerPairingView {
+                            credentials = AppServerCredentialStore.load()
+                            if let credentials { Task { await refresh(credentials) } }
+                        }
+                    } label: {
+                        Label(AppLocalized("App server connection"), systemImage: "server.rack")
+                    }
+                }
+            }
+            if let credentials {
+                agenda(credentials: credentials)
+            } else {
+                NanoMuseEmptyState(
+                    symbol: "calendar",
+                    title: AppLocalized("Connect your Personal Agent server"),
+                    message: AppLocalized("Today brings together your calendar, reminders and next steps. Pair this app with your Personal Agent server to see them here."),
+                    hint: (AppLocalized("Connect server"), AppLocalized("Your server address and token are stored securely on this device."))
+                )
+                .overlay(alignment: .bottom) {
+                    NavigationLink {
+                        AppServerPairingView {
+                            credentials = AppServerCredentialStore.load()
+                            if let credentials { Task { await refresh(credentials) } }
+                        }
+                    } label: {
+                        Label(AppLocalized("Connect server"), systemImage: "network")
+                            .font(.body.weight(.semibold))
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 11)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(NanoMuseTones.action)
+                    .padding(.bottom, 28)
+                }
+            }
+        }
+        .background(ChatColors.background.ignoresSafeArea())
+        .onAppear {
+            credentials = AppServerCredentialStore.load()
+            if let credentials { Task { await refresh(credentials) } }
+        }
+        .alert(AppLocalized("Cancel this reminder?"), isPresented: Binding(
+            get: { pendingCancel != nil },
+            set: { if !$0 { pendingCancel = nil } }
+        )) {
+            Button(AppLocalized("Keep"), role: .cancel) { pendingCancel = nil }
+            Button(AppLocalized("Cancel"), role: .destructive) {
+                guard let item = pendingCancel, let credentials else { return }
+                pendingCancel = nil
+                Task {
+                    do {
+                        try await client.cancel(id: item.id, credentials: credentials)
+                        notice = AppLocalized("Cancelled.")
+                        await refresh(credentials)
+                    } catch { errorMessage = todayError(error) }
+                }
+            }
+        } message: {
+            Text(pendingCancel?.text ?? "")
+        }
+    }
+
+    private func agenda(credentials: AppServerCredentials) -> some View {
+        List {
+            Section {
+                HStack {
+                    Text(snapshot?.date ?? AppLocalized("Today"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        Task { await refresh(credentials) }
+                    } label: {
+                        if isLoading { ProgressView() } else { Label(AppLocalized("Refresh"), systemImage: "arrow.clockwise") }
+                    }
+                    .disabled(isLoading)
+                }
+                if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if let notice {
+                    Label(notice, systemImage: "checkmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section(AppLocalized("Calendar")) {
+                if snapshot?.calendarConfigured == false {
+                    Text(AppLocalized("No calendar is connected to this server."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if let events = snapshot?.events, events.isEmpty {
+                    Text(AppLocalized("Nothing on your calendar today."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    ForEach(snapshot?.events ?? []) { event in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(event.summary).font(.body.weight(.semibold))
+                            Text(event.allDay ? AppLocalized("All day") : "\(clock(event.start)) – \(clock(event.end))")
+                                .font(.caption).foregroundStyle(NanoMuseTones.action)
+                            if !event.location.isEmpty {
+                                Label(event.location, systemImage: "mappin")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+
+            Section(AppLocalized("Reminders and routines")) {
+                let active = (snapshot?.reminders ?? []).filter { $0.status == "active" }
+                if active.isEmpty {
+                    Text(AppLocalized("No active reminders or routines."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    ForEach(active) { item in
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(item.text).font(.body.weight(.semibold))
+                            Text([
+                                item.nextAt.map(clock),
+                                item.repeatRule.isEmpty ? nil : item.repeatRule,
+                                item.kind == "task" ? AppLocalized("Agent routine") : AppLocalized("Reminder")
+                            ].compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary)
+                            HStack {
+                                Button {
+                                    Task {
+                                        do {
+                                            try await client.fire(id: item.id, credentials: credentials)
+                                            notice = AppLocalized("Sent to your agent.")
+                                            await refresh(credentials)
+                                        } catch { errorMessage = todayError(error) }
+                                    }
+                                } label: {
+                                    Label(AppLocalized("Run now"), systemImage: "play.fill")
+                                }
+                                .font(.footnote)
+                                Button(role: .destructive) { pendingCancel = item } label: {
+                                    Text(AppLocalized("Cancel"))
+                                }
+                                .font(.footnote)
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                }
+            }
+
+            Section(AppLocalized("Next goal steps")) {
+                if let goals = snapshot?.goals, goals.isEmpty {
+                    Text(AppLocalized("No active goal steps waiting."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    ForEach(snapshot?.goals ?? []) { goal in
+                        Button(action: onOpenGoals) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(goal.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                                if let next = goal.nextStep { Text(next).font(.subheadline).foregroundStyle(.secondary) }
+                                Text([goal.due, "\(goal.progress.done)/\(goal.progress.total)"].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption)
+                                    .foregroundStyle(goal.overdue ? .red : .secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            if let checkIns = snapshot?.checkIns, !checkIns.isEmpty {
+                Section(AppLocalized("Goal check-ins")) {
+                    ForEach(checkIns) { checkIn in
+                        Button(action: onOpenGoals) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(checkIn.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                                Text("\(clock(checkIn.at)) · \(checkIn.cadence)")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .refreshable { await refresh(credentials) }
+    }
+
+    @MainActor
+    private func refresh(_ credentials: AppServerCredentials) async {
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+        do { snapshot = try await client.load(credentials: credentials) }
+        catch { errorMessage = todayError(error) }
+    }
+
+    private func clock(_ value: String) -> String {
+        let time = value.split(separator: "T").last.map(String.init) ?? value
+        return String(time.prefix(5))
+    }
+
+    private func todayError(_ error: Error) -> String {
+        if let error = error as? AppServerTodayClientError {
+            switch error {
+            case .unauthorized: return AppLocalized("The server rejected the saved token. Reconnect in server settings.")
+            case .connection: return AppLocalized("Cannot reach your Personal Agent server. Check the network and server status.")
+            case .server: return AppLocalized("The server could not complete the request.")
+            case .invalidResponse: return AppLocalized("The server returned an unexpected response.")
+            }
+        }
+        if let error = error as? AppServerConnectionError {
+            switch error {
+            case .invalidToken: return AppLocalized("The server rejected the saved token. Reconnect in server settings.")
+            case .authenticationDisabled: return AppLocalized("Server authentication is disabled. Enable bearer-token authentication.")
+            case .insecureRemoteURL: return AppLocalized("Remote servers must use HTTPS.")
+            case .invalidURL: return AppLocalized("The saved server address is invalid.")
+            default: return AppLocalized("Cannot reach your Personal Agent server. Check the network and server status.")
+            }
+        }
+        return AppLocalized("Could not load Today.")
+    }
+}
