@@ -158,6 +158,11 @@ private fun ConnectedTodayTab(
                 item {
                     SectionTitle(stringResource(R.string.nm_today_agenda), data.events.size)
                 }
+                if (!data.calendarError.isNullOrBlank()) {
+                    item {
+                        Text(data.calendarError.orEmpty(), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 if (!data.calendarConfigured) {
                     item {
                         Text(stringResource(R.string.nm_today_calendar_not_connected), Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
