@@ -2521,10 +2521,11 @@ def test_reminders_fire_in_their_chat_and_are_pushed_once(server, monkeypatch):
     assert client.post("/api/reminders", json={"text": "x"}).status_code == 400
     r = client.post(
         "/api/reminders",
-        json={"text": "summarise unread email", "repeat": "weekdays 07:30", "kind": "task"},
+        json={"text": "summarise unread email", "repeat": "weekdays 07:30", "kind": "task", "timezone": "Asia/Shanghai"},
     )
     assert r.status_code == 200 and r.json()["repeat"] == "weekdays 07:30"
     routine = r.json()
+    assert routine["timezone"] == "Asia/Shanghai"
     assert routine["thread"] == "main"
 
     # its time comes: the reminder is delivered in the chat it was set from, as a run
