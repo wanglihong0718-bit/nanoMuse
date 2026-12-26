@@ -214,6 +214,11 @@ private fun ConnectedTodayTab(
                                 Column(Modifier.weight(1f)) {
                                     Text(task.title, fontWeight = FontWeight.Medium)
                                     if (task.description.isNotBlank()) Text(task.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        listOfNotNull(task.dueAt?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.nm_today_task_due_short) + ": " + it }, stringResource(when (task.priority) { "low" -> R.string.nm_today_priority_low; "high" -> R.string.nm_today_priority_high; else -> R.string.nm_today_priority_normal })).joinToString(" · "),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                                 TextButton(onClick = {
                                     pendingEditTask = task
