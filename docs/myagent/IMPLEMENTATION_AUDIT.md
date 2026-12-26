@@ -271,5 +271,6 @@ A first native Memory destination has been added to the Android home navigation,
 - Remote hosts require HTTPS; plain HTTP is limited to hosts recognized as private/local by the existing iOS network policy.
 - iOS Memory now loads structured items and change history from the shared API, groups items by category while preserving unknown category names, displays source and timestamps, confirms forget, and supports undo for changes not already restored.
 - The prior Markdown file editor remains available as a clearly separate “Local Markdown files” destination.
+- Added iOS unit tests for private-LAN/HTTPS URL policy, rejection of unsafe server URLs, preservation of unknown memory categories, and decoding of change-history records with additional server fields.
 
-**Validation status:** The Swift source files were committed and read back from the feature branch. No Xcode build, simulator run, or physical-device test has been executed. The structured-memory first slice still has no add/edit or tidy-up controls, and cross-platform behavior has not been runtime-validated.
+**Validation status:** The Swift source and test files were committed and read back from the feature branch. The XCTest cases have not been executed; no Xcode build, simulator run, or physical-device test has been executed. The structured-memory first slice still has no add/edit or tidy-up controls, and cross-platform behavior has not been runtime-validated.
