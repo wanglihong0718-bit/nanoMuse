@@ -57,6 +57,7 @@ data class TodayCheckIn(
     val title: String,
     val at: String,
     val cadence: String,
+    val timezone: String?,
 )
 
 data class TodayFollowup(
@@ -202,6 +203,7 @@ class AppServerTodayClient(
                                     title = item.optString("title"),
                                     at = item.optString("at"),
                                     cadence = item.optString("cadence"),
+                                    timezone = item.optString("timezone").takeIf { it.isNotBlank() && it != "null" },
                                 )
                             }
                         },
