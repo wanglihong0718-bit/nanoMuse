@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.openminis.app.R
 
 /**
- * The bottom bar keeps the upstream destinations and places Memory beside Chat. Icons are outlined at rest
+ * The bottom bar keeps the upstream destinations and places Today and Memory beside Chat. Icons are outlined at rest
  * and filled when selected, no labels — the bar reads as glyphs, the way Muse draws it.
  */
 enum class HomeTab(
