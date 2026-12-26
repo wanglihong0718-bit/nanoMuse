@@ -239,12 +239,15 @@ struct AppServerMemoryClient {
     }
 
     func forget(id: String, credentials: AppServerCredentials) async throws {
-        let path = "/api/memory/" + (id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id)
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
+        let path = "/api/memory/" + encoded
         _ = try await request(path, method: "DELETE", credentials: credentials)
     }
 
     func restore(id: String, credentials: AppServerCredentials) async throws {
-        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
         _ = try await request("/api/memory/changes/\(encoded)/restore", method: "POST", credentials: credentials)
     }
 }
