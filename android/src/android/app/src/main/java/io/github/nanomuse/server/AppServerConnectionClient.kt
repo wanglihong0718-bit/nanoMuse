@@ -15,7 +15,6 @@ sealed interface AppServerConnectionResult {
 
     enum class Reason {
         INVALID_URL,
-        INSECURE_REMOTE_URL,
         UNREACHABLE,
         NOT_PERSONAL_AGENT_SERVER,
         INVALID_TOKEN,
