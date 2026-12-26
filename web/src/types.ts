@@ -1543,6 +1543,8 @@ export interface Reminder {
   next_at: string | null;
   /** "" for a one-off, else a cadence such as "daily 08:00". */
   repeat: string;
+  /** IANA timezone used to interpret this reminder, or null for legacy server-local records. */
+  timezone?: string | null;
   created_at: string;
   last_fired_at: string | null;
   fired: number;
