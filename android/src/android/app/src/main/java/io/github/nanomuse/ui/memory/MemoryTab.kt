@@ -55,9 +55,10 @@ import kotlinx.coroutines.withContext
  * structured/categorized memory API exposed by the companion web client.
  */
 @Composable
-fun MemoryTab(
+fun FileMemoryTab(
     header: @Composable () -> Unit,
     memoryRepository: MemoryRepository?,
+    onConfigureServer: () -> Unit,
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val context = LocalContext.current
@@ -78,6 +79,20 @@ fun MemoryTab(
         modifier = Modifier.fillMaxSize().background(ChatColors.background)
     ) {
         header()
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.nm_memory_local_files_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onConfigureServer) {
+                Text(stringResource(R.string.nm_memory_connect_server))
+            }
+        }
         if (memoryRepository == null) {
             Text(
                 text = stringResource(R.string.nm_memory_unavailable),
