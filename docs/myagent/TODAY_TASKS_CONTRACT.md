@@ -92,3 +92,8 @@ The `Reminder` record currently has `id`, `text`, `kind`, `thread`, `status`, `n
 6. An unpaired client offers the existing server-pairing route instead of a misleading blank state.
 7. Tests cover parsing, auth headers, error mapping, refresh, fire and cancel.
 8. Android, iOS and Web changes are build/typecheck/test verified before the feature is called complete.
+
+## Follow-up correction (2026-12-26)
+
+- iOS Today time labels now parse ISO-8601 timestamps and format them in the device's current time zone instead of slicing the server timestamp string. Date-only values remain unchanged.
+- Added XCTest coverage for UTC and America/Los_Angeles conversion plus date-only values. The XCTest has been added but has not yet been executed; the iOS build remains unverified.
