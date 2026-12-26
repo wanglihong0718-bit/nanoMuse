@@ -394,7 +394,7 @@ struct NanoMuseTodayRoom: View {
     }
 
     private func clock(_ value: String, timezone: String? = nil) -> String {
-        let zone = timezone.flatMap(TimeZone.init(identifier:)) ?? .current
+        let zone = timezone.flatMap { TimeZone(identifier: $0) } ?? .current
         return todayClockLabel(value, timeZone: zone)
     }
 
