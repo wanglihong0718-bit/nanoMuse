@@ -239,3 +239,14 @@ A first native Memory destination has been added to the Android home navigation,
 - Added JVM tests for URL policy, destination-changing URL rejection, health/auth request sequence, invalid-token handling, and refusing servers with authentication disabled.
 
 **Validation status:** The Android connection client and tests were read back from the feature branch. Neither JVM tests nor Android instrumentation tests have been executed, and no Android build has been run. Settings UI, secure credential-store wiring, and iOS implementation remain pending.
+
+
+### Android app-server pairing settings UI (2026-12-26)
+
+- Added an Android Settings entry for **Personal Agent server** and a dedicated connection screen, wired through the app navigation.
+- The screen loads an existing pairing record from `AppServerCredentialStore`, masks the bearer token in the input field, and runs the connection handshake off the main thread.
+- Credentials are saved only after the server passes both checks (`/api/health` and authenticated `/api/state`). If secure persistence fails, the UI reports that nothing was saved. The user can explicitly disconnect to clear the saved record.
+- The screen distinguishes saved-but-not-reverified credentials from a connection that has just been verified. It provides user-facing errors for invalid URLs, remote HTTP, unreachable/wrong servers, invalid tokens, disabled server authentication, and server errors.
+- Added English and Simplified Chinese strings. The app-server pairing remains separate from the Cloud relay sign-in and key.
+
+**Validation status:** The screen, Settings entry, navigation route, and both locale resource files were read back from the feature branch. No Android build, JVM test, instrumentation test, emulator test, or real-device test has been run. The screen currently verifies and stores pairing credentials only; it does not yet fetch structured memory. iOS Keychain storage and pairing UI remain pending.
