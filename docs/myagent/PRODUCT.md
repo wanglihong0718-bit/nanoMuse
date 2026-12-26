@@ -122,3 +122,10 @@ A person who wants a phone-based assistant to understand natural-language and vo
 - Recurring reminders now store an explicit IANA timezone (for example `Asia/Shanghai` or `America/Los_Angeles`) when known; cadence calculation preserves that timezone and follows daylight-saving transitions. The agent must ask the user when the timezone is unknown rather than silently using the server timezone. Existing reminders without a timezone retain legacy server-local behavior until edited or recreated.
 - The acceptance matrix is documented in `docs/myagent/INTENT_ROUTING_ACCEPTANCE.md`.
 - Automated tests, Web checks, Android Gradle build/tests, iOS build/XCTest, and physical-device validation remain unexecuted in the current environment. The implementation is source-committed but not runtime-verified.
+
+## Client timezone propagation
+
+- Web chat sends the browser's IANA timezone with every REST or WebSocket message. The server validates it, applies it to the active conversation's agent context, and the reminders tool inherits it when a schedule is created without an explicit timezone argument.
+- Android and iOS native agent prompts use the device timezone (TimeZone.getDefault().id / TimeZone.current.identifier) and explicitly instruct the agent to resolve relative dates, times, reminders, and recurring schedules in that timezone.
+- The reminder record stores the selected IANA timezone, so future recurring executions do not depend on the device remaining online or on the server's timezone. The active chat's transient timezone context is refreshed on each Web message; after a restart the next message supplies it again.
+- If no client timezone is available, the agent must not infer it from the server. It should ask before creating a recurring schedule.
