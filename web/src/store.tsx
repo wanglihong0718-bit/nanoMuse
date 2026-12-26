@@ -628,6 +628,14 @@ interface StoreValue {
   toast: (text: string) => void;
 }
 
+function clientTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
+
 const StoreContext = createContext<StoreValue | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -809,10 +817,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // the locale of these screens rides along: the agent answers in it rather than
     // guessing from the script of one message
     const language = getLocale();
+    const timezone = clientTimezone();
     try {
       // attachments go over REST so a failure (a path gone, a full disk) comes back as an error
-      if (files.length > 0 || !wsRef.current?.send({ kind: "send", thread, text, language })) {
-        await api.send(thread, text, files, language);
+      if (files.length > 0 || !wsRef.current?.send({ kind: "send", thread, text, language, timezone })) {
+        await api.send(thread, text, files, language, "", timezone);
       }
     } catch (e) {
       if (e instanceof AuthError) dispatch({ type: "authError" });
@@ -823,7 +832,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!text.trim() && files.length === 0) return;
     try {
       // over REST: a refusal (signed out, the relay down) comes back as an error with its sentence
-      await api.send(thread, text, files, getLocale(), "cloud");
+      await api.send(thread, text, files, getLocale(), "cloud", clientTimezone());
     } catch (e) {
       if (e instanceof AuthError) dispatch({ type: "authError" });
       throw e;
