@@ -62,6 +62,14 @@ import { readStorage, writeStorage } from "./util";
 
 const TOKEN_KEY = "nanomuse_token";
 
+export function clientTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
+
 export class AuthError extends Error {
   constructor() {
     super("unauthorized");
@@ -338,7 +346,10 @@ export const api = {
   upcoming: () => request<UpcomingData>("/api/upcoming"),
   reminders: (all = false) => request<Reminder[]>(`/api/reminders${all ? "?all=1" : ""}`),
   createReminder: (body: { text: string; kind?: ReminderKind; at?: string; repeat?: string; thread?: string; timezone?: string }) =>
-    request<Reminder>("/api/reminders", { method: "POST", body: JSON.stringify(body) }),
+    request<Reminder>("/api/reminders", {
+      method: "POST",
+      body: JSON.stringify({ ...body, timezone: body.timezone ?? clientTimezone() }),
+    }),
   fireReminder: (id: string) => request<Reminder>(`/api/reminders/${id}/fire`, { method: "POST" }),
   cancelReminder: (id: string) => request<Reminder>(`/api/reminders/${id}`, { method: "DELETE" }),
   triggers: () => request<TriggersData>("/api/triggers"),
