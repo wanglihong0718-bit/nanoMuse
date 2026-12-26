@@ -13,6 +13,7 @@ struct NanoMuseTodayRoom: View {
     @State private var pendingCancel: AppServerTodayReminder?
     @State private var taskDraft = ""
     @State private var pendingEditTask: AppServerTodayTask?
+    @State private var pendingDeleteTask: AppServerTodayTask?
     @State private var taskEditDraft = ""
     private let client = AppServerTodayClient()
 
@@ -88,6 +89,28 @@ struct NanoMuseTodayRoom: View {
                     }
                 }
             }
+        }
+        .confirmationDialog(
+            AppLocalized("Delete task?"),
+            isPresented: Binding(
+                get: { pendingDeleteTask != nil },
+                set: { if !$0 { pendingDeleteTask = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(AppLocalized("Delete"), role: .destructive) {
+                guard let item = pendingDeleteTask, let credentials else { return }
+                pendingDeleteTask = nil
+                Task {
+                    do {
+                        try await client.deleteTask(id: item.id, credentials: credentials)
+                        await refresh(credentials)
+                    } catch { errorMessage = todayError(error) }
+                }
+            }
+            Button(AppLocalized("Cancel"), role: .cancel) { pendingDeleteTask = nil }
+        } message: {
+            Text(pendingDeleteTask?.title ?? "")
         }
         .onAppear {
             credentials = AppServerCredentialStore.load()
@@ -226,6 +249,12 @@ struct NanoMuseTodayRoom: View {
                                 pendingEditTask = item
                             } label: {
                                 Image(systemName: "pencil")
+                            }
+                            .buttonStyle(.borderless)
+                            Button(role: .destructive) {
+                                pendingDeleteTask = item
+                            } label: {
+                                Image(systemName: "trash")
                             }
                             .buttonStyle(.borderless)
                         }
