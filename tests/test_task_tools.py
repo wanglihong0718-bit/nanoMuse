@@ -4,7 +4,9 @@ import asyncio
 from pathlib import Path
 
 from nanomuse.schema import RiskLevel
+from nanomuse.reminders import ReminderStore
 from nanomuse.tasks import TaskStore
+from nanomuse.tools.reminder_tools import Reminders
 from nanomuse.tools.task_tools import Tasks
 
 
@@ -58,3 +60,17 @@ def test_tasks_tool_assesses_mutations_and_keeps_list_safe(tmp_path: Path) -> No
     )
     assert tool.assess({"action": "delete", "task_id": "t_1"}).risk == RiskLevel.MODERATE
     store.close()
+
+
+
+def test_task_and_reminder_tools_describe_distinct_intents(tmp_path: Path) -> None:
+    tasks = Tasks(store=TaskStore(tmp_path / "tasks.db"))
+    reminders = Reminders(store=ReminderStore(tmp_path / "reminders.db"))
+
+    assert "does not send a notification" in tasks.description
+    assert "plain checklist item" in reminders.description
+    assert "ask one concise question" in reminders.description
+    assert "deadline" in tasks.description
+
+    tasks.store.close()
+    reminders.store.close()
