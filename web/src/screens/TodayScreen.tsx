@@ -5,10 +5,16 @@ import type { CalendarData, StandaloneTask, UpcomingData } from "../types";
 import { useT } from "../i18n";
 import { useStore } from "../store";
 
-function displayTime(value: string | null | undefined): string {
+function displayTime(value: string | null | undefined, timezone = ""): string {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
+        ...(timezone ? { timeZone: timezone } : {}),
+      }).format(date);
 }
 
 function taskDateTime(value: string): Date {
@@ -262,7 +268,7 @@ export function TodayScreen() {
             <div className="space-y-2">
               {reminders.map((item) => <article key={item.id} className="rounded-xl border border-border bg-surface p-4">
                 <p className="font-medium">{item.text}</p>
-                <p className="mt-1 text-xs text-muted">{[displayTime(item.next_at), item.repeat, item.kind === "task" ? t("Agent routine") : t("Reminder")].filter(Boolean).join(" · ")}</p>
+                <p className="mt-1 text-xs text-muted">{[displayTime(item.next_at, item.timezone ?? ""), item.repeat, item.timezone, item.kind === "task" ? t("Agent routine") : t("Reminder")].filter(Boolean).join(" · ")}</p>
                 <div className="mt-3 flex gap-2">
                   <button type="button" disabled={busyId === item.id} onClick={() => void runReminder(item.id)} className="rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-ink-fg disabled:opacity-50">{t("Run now")}</button>
                   <button type="button" disabled={busyId === item.id} onClick={() => void cancelReminder(item.id, item.text)} className="rounded-full px-3 py-1.5 text-xs text-muted hover:bg-surface-2 disabled:opacity-50">{t("Cancel")}</button>
