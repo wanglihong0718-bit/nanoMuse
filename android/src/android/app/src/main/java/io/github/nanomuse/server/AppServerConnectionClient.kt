@@ -15,6 +15,7 @@ sealed interface AppServerConnectionResult {
 
     enum class Reason {
         INVALID_URL,
+        INSECURE_REMOTE_URL,
         UNREACHABLE,
         NOT_PERSONAL_AGENT_SERVER,
         INVALID_TOKEN,
@@ -40,7 +41,8 @@ class AppServerConnectionClient(
         withContext(Dispatchers.IO) {
             val normalized = normalizeBaseUrl(baseUrl)
                 ?: return@withContext AppServerConnectionResult.Failed(
-                    AppServerConnectionResult.Reason.INVALID_URL,
+                    if (isInsecureRemoteUrl(baseUrl)) AppServerConnectionResult.Reason.INSECURE_REMOTE_URL
+                    else AppServerConnectionResult.Reason.INVALID_URL,
                 )
             if (token.isBlank()) {
                 return@withContext AppServerConnectionResult.Failed(
@@ -129,6 +131,12 @@ class AppServerConnectionClient(
             if (uri.port != -1 && uri.port !in 1..65535) return null
             if (scheme == "http" && !isTrustedPrivateHost(host)) return null
             return "$scheme://$host" + if (uri.port == -1) "" else ":${uri.port}"
+        }
+
+        private fun isInsecureRemoteUrl(input: String): Boolean {
+            val uri = runCatching { URI(input.trim()) }.getOrNull() ?: return false
+            val host = uri.host ?: return false
+            return uri.scheme.equals("http", ignoreCase = true) && !isTrustedPrivateHost(host)
         }
 
         private fun isTrustedPrivateHost(host: String): Boolean {
