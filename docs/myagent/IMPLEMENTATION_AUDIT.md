@@ -298,3 +298,17 @@ Added `docs/myagent/TODAY_TASKS_CONTRACT.md` before implementing the next screen
 - The Today UI is not yet implemented on Android, iOS or Web. The contract explicitly defers a separate checklist-task entity and two-way calendar editing.
 - Implementation must use the paired Python app-server URL/token, not the Cloud relay credentials; unpaired state must link to the existing pairing setup.
 
+## Implemented: native Today agenda (2026-12-26)
+
+Added the first Android and iOS Today surfaces, reusing existing app-server APIs and stores rather than creating another scheduler.
+
+- New shared client behavior on both platforms loads `GET /api/calendar?days=1` and `GET /api/upcoming`, after verifying the existing app-server pairing.
+- Today presents calendar events, active reminders/routines, proactive follow-ups, goal next steps and goal check-ins as separate sections.
+- Explicit reminder actions use the existing `POST /api/reminders/{id}/fire` and `DELETE /api/reminders/{id}` endpoints. The UI labels the fire action as “Run now”; it does not misrepresent it as marking a task complete.
+- Unpaired clients show a server-connection prompt. Android and iOS both use the existing secure app-server credential storage.
+- Android adds a Today bottom-tab destination and English/Simplified Chinese strings; iOS adds a Today tab and SwiftUI room.
+- Added Android JVM client tests for response parsing, authenticated requests, fire/cancel and token failures; added an iOS decoder test.
+- Static verification: Android English/Chinese string resources have no duplicate keys and all Today screen string references exist. Key Android/iOS files were read back from the branch.
+- Still unverified: Gradle build/tests, Xcode build/XCTest, simulator/device behavior. GitHub Actions currently has no recorded workflow runs for the branch head. Web Today is not implemented yet.
+- The PR remains Draft and must not be merged before build/test validation.
+
