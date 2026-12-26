@@ -184,6 +184,12 @@ def test_goal_api_accepts_and_updates_check_in_timezone(settings: Settings) -> N
         assert created.status_code == 200
         goal = created.json()
         assert goal["timezone"] == "Asia/Shanghai"
+        empty_timezone = client.patch(
+            f"/api/goals/{goal['id']}",
+            json={"check_in": "daily 09:00", "timezone": ""},
+        )
+        assert empty_timezone.status_code == 400
+
         updated = client.patch(
             f"/api/goals/{goal['id']}",
             json={"timezone": "America/Los_Angeles"},
