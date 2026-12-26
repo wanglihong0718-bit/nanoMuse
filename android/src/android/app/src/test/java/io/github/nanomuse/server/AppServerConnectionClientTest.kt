@@ -53,7 +53,7 @@ class AppServerConnectionClientTest {
     @Test
     fun invalidTokenIsReportedWithoutReturningResponseBody() = runBlocking {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setBody("""{"ok":true,"version":"test-version"}"""))
+        server.enqueue(MockResponse().setBody("""{"ok":true,"version":"test-version","auth":true}"""))
         server.enqueue(MockResponse().setResponseCode(401).setBody("secret server diagnostics"))
         server.start()
         try {
@@ -76,3 +76,23 @@ class AppServerConnectionClientTest {
         )
     }
 }
+
+    @Test
+    fun serverWithoutAuthenticationIsNotAcceptedForPairing() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("""{"ok":true,"version":"test-version","auth":false}"""))
+        server.start()
+        try {
+            val result = AppServerConnectionClient().check(server.url("/").toString(), "token")
+            assertEquals(
+                AppServerConnectionResult.Failed(
+                    AppServerConnectionResult.Reason.AUTHENTICATION_DISABLED,
+                ),
+                result,
+            )
+            assertEquals("/api/health", server.takeRequest().path)
+            assertEquals(0, server.requestCount - 1)
+        } finally {
+            server.shutdown()
+        }
+    }
