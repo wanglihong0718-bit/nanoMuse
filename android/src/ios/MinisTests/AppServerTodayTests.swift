@@ -103,7 +103,12 @@ final class AppServerTodayTests: XCTestCase {
         XCTAssertEqual(components.month, 12)
         XCTAssertEqual(components.day, 31)
         XCTAssertEqual(components.hour, 9)
-        XCTAssertEqual(todayTaskDueLabel("2026-12-31"), "2026-12-31")
+        let expectedFormatter = DateFormatter()
+        expectedFormatter.locale = .current
+        expectedFormatter.timeZone = .current
+        expectedFormatter.dateStyle = .medium
+        expectedFormatter.timeStyle = .short
+        XCTAssertEqual(todayTaskDueLabel("2026-12-31"), expectedFormatter.string(from: dateOnly))
     }
 
     func testTodayClockLabelUsesLocalTimeZone() {
