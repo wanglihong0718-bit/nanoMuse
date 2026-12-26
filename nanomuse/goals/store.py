@@ -96,7 +96,7 @@ def next_check_in(spec: str, after: datetime | None = None) -> datetime | None:
             or (cadence == "weekly" and day.weekday() == anchor)
             or (cadence == "monthly" and day.day == (anchor or 1))
         )
-        if fits and candidate > now:
+        if fits and candidate.astimezone(UTC) > now.astimezone(UTC):
             return candidate
         day += timedelta(days=1)
     return None
