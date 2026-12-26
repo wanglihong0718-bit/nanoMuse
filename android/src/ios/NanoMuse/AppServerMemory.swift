@@ -201,6 +201,9 @@ struct AppServerMemoryTidyReport: Decodable {
     let dropped: [AppServerMemoryChange]
     let planned: [AppServerMemoryPlannedChange]
     let lines: [String]
+
+    var plannedMergeCount: Int { planned.filter { $0.op == "merge" }.count }
+    var plannedDropCount: Int { planned.filter { $0.op == "drop" }.count }
 }
 
 private struct AppServerMemoryMutation: Encodable {
