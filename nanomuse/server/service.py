@@ -28,7 +28,6 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo
 
 from nanomuse import __version__, prompts
 from nanomuse.agent import Incoming, MuseAgent
@@ -453,6 +452,13 @@ class MuseService:
         task_tool = self.app.tools.get("tasks")
         if isinstance(task_tool, Tasks):
             task_tool.on_change = lambda: self.bus.publish({"kind": "tasks"})
+        reminder_tool = self.app.tools.get("reminders")
+        if isinstance(reminder_tool, Reminders):
+            reminder_tool.timezone_of = lambda: (
+                self.threads[current_thread.get()].agent.user_timezone
+                if current_thread.get() in self.threads
+                else ""
+            )
         self._shadow_host_id = f"service:{os.getpid()}:{new_id()}"
         self._active_deliveries: set[str] = set()
         # a hold belongs to the chat whose run is acting (docs/browser.md, contract C1)
