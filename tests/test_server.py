@@ -2783,7 +2783,9 @@ def test_agent_memory_tools_publish_changes_to_connected_clients(server):
             LLMResponse(content="I'll remember that you prefer concise answers."),
         ]
     )
-    client.post("/api/threads/main/send", json={"text": "Remember that I prefer concise answers."})
+    client.post(
+        "/api/threads/main/send", json={"text": "Remember that I prefer concise answers."}
+    )
     wait_idle(service)
     items = client.get("/api/memory").json()
     item = next(row for row in items if row["content"] == "Prefers concise answers")
@@ -2801,6 +2803,7 @@ def test_agent_memory_tools_publish_changes_to_connected_clients(server):
     wait_idle(service)
     assert all(row["id"] != item["id"] for row in client.get("/api/memory").json())
     assert any(event.get("kind") == "memory" for event in published)
+
 
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
