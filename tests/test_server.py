@@ -2758,6 +2758,50 @@ def test_agent_goal_tool_uses_thread_timezone_and_shared_goal_store(server):
     assert updated["steps"][0]["note"].startswith("Picked a topic")
     assert any(event.get("kind") == "goals" for event in published)
 
+
+def test_agent_memory_tools_publish_changes_to_connected_clients(server):
+    client, service, llm = server
+    published = []
+    original_publish = service.bus.publish
+
+    def record_publish(event):
+        published.append(event)
+        original_publish(event)
+
+    service.bus.publish = record_publish
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc(
+                        "remember",
+                        content="Prefers concise answers",
+                        category="preference",
+                    )
+                ]
+            ),
+            LLMResponse(content="I'll remember that you prefer concise answers."),
+        ]
+    )
+    client.post("/api/threads/main/send", json={"text": "Remember that I prefer concise answers."})
+    wait_idle(service)
+    items = client.get("/api/memory").json()
+    item = next(row for row in items if row["content"] == "Prefers concise answers")
+    assert item["source"] == "agent"
+    assert any(event.get("kind") == "memory" for event in published)
+
+    published.clear()
+    llm.script.extend(
+        [
+            LLMResponse(tool_calls=[tc("forget", memory_id=item["id"])]),
+            LLMResponse(content="I've forgotten that preference."),
+        ]
+    )
+    client.post("/api/threads/main/send", json={"text": "Forget that preference."})
+    wait_idle(service)
+    assert all(row["id"] != item["id"] for row in client.get("/api/memory").json())
+    assert any(event.get("kind") == "memory" for event in published)
+
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
     the pass's — including the user's own bubble, which then landed in the Feed under
