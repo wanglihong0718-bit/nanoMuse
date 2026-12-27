@@ -246,7 +246,6 @@ class Goals(BaseTool):
         except ValueError as exc:
             return ToolResult.fail(str(exc))
 
-
     def _changed(self) -> None:
         if self.on_change is not None:
             self.on_change()
