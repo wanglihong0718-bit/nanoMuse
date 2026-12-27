@@ -76,6 +76,7 @@ class Goals(BaseTool):
     risk: RiskLevel = RiskLevel.SAFE
     store: GoalStore
     timezone_of: Callable[[], str] = lambda: ""
+    on_change: Callable[[], None] | None = None
 
     def assess(self, args: dict[str, Any]) -> CallAssessment:
         a = super().assess(args)
@@ -150,6 +151,7 @@ class Goals(BaseTool):
                     check_in=check_in or "",
                     timezone=schedule_timezone,
                 )
+                self._changed()
                 return ToolResult(output=f"Created goal.\n{goal.render()}")
             if action == "list":
                 goals = self.store.list(status, category)
@@ -182,7 +184,7 @@ class Goals(BaseTool):
                         )
                 else:
                     schedule_timezone = timezone
-                return show(
+                result = show(
                     self.store.update(
                         goal_id,
                         title=title,
@@ -193,16 +195,25 @@ class Goals(BaseTool):
                         timezone=schedule_timezone,
                     )
                 )
+                if result.ok:
+                    self._changed()
+                return result
             if action == "update_step":
                 if step_index is None:
                     return ToolResult.fail("`step_index` is required")
-                return show(
+                result = show(
                     self.store.update_step(goal_id, int(step_index), status=status, note=note)
                 )
+                if result.ok:
+                    self._changed()
+                return result
             if action == "add_step":
                 if not title:
                     return ToolResult.fail("`title` is required")
-                return show(self.store.add_step(goal_id, title))
+                result = show(self.store.add_step(goal_id, title))
+                if result.ok:
+                    self._changed()
+                return result
             if action == "propose":
                 if not note or not steps:
                     return ToolResult.fail(
@@ -219,14 +230,25 @@ class Goals(BaseTool):
             if action == "set_status":
                 if not status:
                     return ToolResult.fail("`status` is required")
-                return show(self.store.set_status(goal_id, status))
+                result = show(self.store.set_status(goal_id, status))
+                if result.ok:
+                    self._changed()
+                return result
             if action == "note":
                 if not note:
                     return ToolResult.fail("`note` is required")
-                return show(self.store.append_note(goal_id, note))
+                result = show(self.store.append_note(goal_id, note))
+                if result.ok:
+                    self._changed()
+                return result
             return ToolResult.fail(f"unknown action '{action}'")
         except ValueError as exc:
             return ToolResult.fail(str(exc))
+
+
+    def _changed(self) -> None:
+        if self.on_change is not None:
+            self.on_change()
 
 
 __all__ = ["Goals"]
