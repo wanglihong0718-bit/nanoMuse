@@ -223,6 +223,7 @@ class Goals(BaseTool):
                 proposed = self.store.propose(goal_id, note, steps)
                 if proposed is None:
                     return ToolResult.fail(f"no goal {goal_id}")
+                self._changed()
                 return ToolResult(
                     output="Proposal recorded; the user will accept or dismiss it in the app. "
                     "Keep working on the current plan where you can.\n" + proposed.render()
