@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from nanomuse.memory import MemoryStore
@@ -41,6 +42,7 @@ class Remember(BaseTool):
     }
     risk: RiskLevel = RiskLevel.SAFE
     store: MemoryStore
+    on_change: Callable[[], None] | None = None
 
     def assess(self, args: dict[str, Any]) -> CallAssessment:
         a = super().assess(args)
@@ -63,6 +65,7 @@ class Remember(BaseTool):
                 )
                 if change is None or change.after is None:
                     return ToolResult.fail("memory content is empty")
+                self._changed()
                 return ToolResult(
                     output=f"Updated {replaces} → {change.after.id}: {change.after.content}"
                 )
@@ -74,11 +77,14 @@ class Remember(BaseTool):
                     [twin.id], content, category=category or twin.category, action="rewrite"
                 )
                 if change is not None and change.after is not None:
+                    self._changed()
                     return ToolResult(
                         output=f"Updated {twin.id} → {change.after.id}: {change.after.content} "
                         f"(was: {twin.content})"
                     )
             item = self.store.add(content, category=category or "general")
+            if item.source == "agent":
+                self._changed()
         except ValueError as exc:
             return ToolResult.fail(str(exc))
         note = ""
@@ -94,6 +100,10 @@ class Remember(BaseTool):
                 + "; if this replaces one of them, call remember again with replaces=<id>."
             )
         return ToolResult(output=f"Remembered {item.id}: {item.content}.{note}")
+
+    def _changed(self) -> None:
+        if self.on_change is not None:
+            self.on_change()
 
 
 class Recall(BaseTool):
@@ -132,6 +142,7 @@ class Forget(BaseTool):
     }
     risk: RiskLevel = RiskLevel.MODERATE
     store: MemoryStore
+    on_change: Callable[[], None] | None = None
 
     def assess(self, args: dict[str, Any]) -> CallAssessment:
         a = super().assess(args)
@@ -149,6 +160,7 @@ class Forget(BaseTool):
             if item is None:
                 return ToolResult(output=f"No memory with id {memory_id}.")
             self.store.forget(memory_id)
+            self._changed()
             return ToolResult(
                 output=(
                     f"Forgot {item.id}: {item.content}. "
@@ -160,6 +172,7 @@ class Forget(BaseTool):
             if not items:
                 return ToolResult(output=f"No memories matched '{query}'.")
             self.store.forget_matching(query)
+            self._changed()
             lines = "\n".join(i.render() for i in items)
             return ToolResult(
                 output=(
@@ -169,6 +182,10 @@ class Forget(BaseTool):
                 )
             )
         return ToolResult.fail("provide memory_id or query")
+
+    def _changed(self) -> None:
+        if self.on_change is not None:
+            self.on_change()
 
 
 class ProfileDoc(BaseTool):
