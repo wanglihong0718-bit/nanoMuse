@@ -2684,6 +2684,14 @@ def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
 
 def test_agent_goal_tool_uses_thread_timezone_and_shared_goal_store(server):
     client, service, llm = server
+    published = []
+    original_publish = service.bus.publish
+
+    def record_publish(event):
+        published.append(event)
+        original_publish(event)
+
+    service.bus.publish = record_publish
     llm.script.extend(
         [
             LLMResponse(
@@ -2720,7 +2728,9 @@ def test_agent_goal_tool_uses_thread_timezone_and_shared_goal_store(server):
     assert goal["check_in"] == "daily 08:00"
     assert goal["timezone"] == "Asia/Shanghai"
     assert goal["next_check_in"]
+    assert any(event.get("kind") == "goals" for event in published)
 
+    published.clear()
     llm.script.extend(
         [
             LLMResponse(
@@ -2746,6 +2756,7 @@ def test_agent_goal_tool_uses_thread_timezone_and_shared_goal_store(server):
     updated = client.get(f"/api/goals/{goal['id']}").json()
     assert updated["steps"][0]["status"] == "done"
     assert updated["steps"][0]["note"].startswith("Picked a topic")
+    assert any(event.get("kind") == "goals" for event in published)
 
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
