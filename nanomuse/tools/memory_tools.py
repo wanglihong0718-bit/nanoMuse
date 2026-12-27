@@ -82,8 +82,9 @@ class Remember(BaseTool):
                         output=f"Updated {twin.id} → {change.after.id}: {change.after.content} "
                         f"(was: {twin.content})"
                     )
+            before_count = self.store.count()
             item = self.store.add(content, category=category or "general")
-            if item.source == "agent":
+            if self.store.count() > before_count:
                 self._changed()
         except ValueError as exc:
             return ToolResult.fail(str(exc))
