@@ -2681,6 +2681,72 @@ def test_agent_task_tool_is_wired_to_the_shared_task_store(server):
     assert updated["status"] == "done" and updated["completed_at"]
 
 
+
+def test_agent_goal_tool_uses_thread_timezone_and_shared_goal_store(server):
+    client, service, llm = server
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc(
+                        "goals",
+                        action="create",
+                        title="Learn conversational English",
+                        description="Practice speaking consistently.",
+                        steps=["Choose a speaking topic", "Practice for 15 minutes"],
+                        category="learning",
+                        check_in="daily 08:00",
+                    )
+                ]
+            ),
+            LLMResponse(content="Created your English practice goal."),
+        ]
+    )
+    response = client.post(
+        "/api/threads/main/send",
+        json={
+            "text": "Help me build a daily English speaking habit and check in every morning at 8.",
+            "timezone": "Asia/Shanghai",
+        },
+    )
+    assert response.status_code == 200
+    wait_idle(service)
+
+    goals = client.get("/api/goals").json()
+    assert len(goals) == 1
+    goal = goals[0]
+    assert goal["title"] == "Learn conversational English"
+    assert goal["category"] == "learning"
+    assert goal["check_in"] == "daily 08:00"
+    assert goal["timezone"] == "Asia/Shanghai"
+    assert goal["next_check_in"]
+
+    llm.script.extend(
+        [
+            LLMResponse(
+                tool_calls=[
+                    tc(
+                        "goals",
+                        action="update_step",
+                        goal_id=goal["id"],
+                        step_index=1,
+                        status="done",
+                        note="Picked a topic for today's practice.",
+                    )
+                ]
+            ),
+            LLMResponse(content="Marked the first step complete."),
+        ]
+    )
+    client.post(
+        "/api/threads/main/send",
+        json={"text": "I chose a topic for today's speaking practice."},
+    )
+    wait_idle(service)
+    updated = client.get(f"/api/goals/{goal['id']}").json()
+    assert updated["steps"][0]["status"] == "done"
+    assert "Picked a topic" in updated["notes"]
+
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
     the pass's — including the user's own bubble, which then landed in the Feed under
