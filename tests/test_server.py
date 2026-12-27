@@ -2745,7 +2745,7 @@ def test_agent_goal_tool_uses_thread_timezone_and_shared_goal_store(server):
     wait_idle(service)
     updated = client.get(f"/api/goals/{goal['id']}").json()
     assert updated["steps"][0]["status"] == "done"
-    assert "Picked a topic" in updated["notes"]
+    assert updated["steps"][0]["note"].startswith("Picked a topic")
 
 def test_what_the_user_types_during_a_background_pass_is_theirs(server):
     """A goal check-in running in the main thread tagged *everything* emitted meanwhile as
