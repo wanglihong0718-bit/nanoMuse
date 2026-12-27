@@ -84,6 +84,7 @@ from nanomuse.telemetry import telemetry
 from nanomuse.tools.browser import Browser
 from nanomuse.tools.coding_tool import CodingAgents
 from nanomuse.tools.goal_tools import Goals
+from nanomuse.tools.memory_tools import Forget, Remember
 from nanomuse.tools.reminder_tools import Reminders
 from nanomuse.tools.task_tools import Tasks
 from nanomuse.tools.trigger_tools import Triggers
@@ -452,6 +453,10 @@ class MuseService:
         task_tool = self.app.tools.get("tasks")
         if isinstance(task_tool, Tasks):
             task_tool.on_change = lambda: self.bus.publish({"kind": "tasks"})
+        for name, tool_type in (("remember", Remember), ("forget", Forget)):
+            memory_tool = self.app.tools.get(name)
+            if isinstance(memory_tool, tool_type):
+                memory_tool.on_change = lambda: self.bus.publish({"kind": "memory"})
         goal_tool = self.app.tools.get("goals")
         if isinstance(goal_tool, Goals):
             goal_tool.timezone_of = lambda: (
