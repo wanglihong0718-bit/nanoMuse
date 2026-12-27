@@ -459,6 +459,7 @@ class MuseService:
                 if current_thread.get() in self.threads
                 else ""
             )
+            goal_tool.on_change = lambda: self.bus.publish({"kind": "goals"})
         reminder_tool = self.app.tools.get("reminders")
         if isinstance(reminder_tool, Reminders):
             reminder_tool.timezone_of = lambda: (
