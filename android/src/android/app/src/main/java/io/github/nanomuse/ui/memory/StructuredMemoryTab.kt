@@ -50,6 +50,7 @@ import io.github.nanomuse.server.StructuredMemoryChange
 import io.github.nanomuse.server.StructuredMemoryItem
 import io.github.nanomuse.ui.theme.ChatColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -111,6 +112,7 @@ private fun StructuredMemoryTab(
     bottomInset: androidx.compose.ui.unit.Dp,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val client = remember { AppServerMemoryClient() }
     var memories by remember { mutableStateOf<List<StructuredMemoryItem>?>(null) }
@@ -153,8 +155,14 @@ private fun StructuredMemoryTab(
         loading = false
     }
 
-    LaunchedEffect(credentials.baseUrl, credentials.token) {
-        refresh()
+    LaunchedEffect(lifecycleOwner, credentials.baseUrl, credentials.token) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            refresh()
+            while (true) {
+                delay(60_000)
+                refresh()
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize().background(ChatColors.background)) {
