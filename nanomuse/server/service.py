@@ -2140,6 +2140,7 @@ class MuseService:
             self.bus.publish({"kind": "reminders"})
         elif delivery.kind == "goal_check":
             self.app.goals.mark_checked_in(delivery.source_id, occurrence=delivery.occurrence)
+            self.bus.publish({"kind": "goals"})
         elif delivery.kind == "trigger":
             self.app.triggers.mark_fired(delivery.source_id, delivery.occurrence)
             self.bus.publish({"kind": "triggers"})
