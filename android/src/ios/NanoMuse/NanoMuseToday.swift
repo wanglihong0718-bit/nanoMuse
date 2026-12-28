@@ -5,6 +5,7 @@ struct NanoMuseTodayRoom: View {
     var onOpenGoals: () -> Void
     var onCreateReminder: () -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var credentials = AppServerCredentialStore.load()
     @State private var snapshot: AppServerTodaySnapshot?
     @State private var isLoading = false
@@ -129,6 +130,11 @@ struct NanoMuseTodayRoom: View {
             Text(pendingDeleteTask?.title ?? "")
         }
         .onAppear {
+            credentials = AppServerCredentialStore.load()
+            if let credentials { Task { await refresh(credentials) } }
+        }
+        .onChange(of: scenePhase) { phase in
+            guard phase == .active else { return }
             credentials = AppServerCredentialStore.load()
             if let credentials { Task { await refresh(credentials) } }
         }
