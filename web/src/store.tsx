@@ -8,7 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { api, AuthError, connectWs, getToken } from "./api";
+import { api, AuthError, clientTimezone, connectWs, getToken } from "./api";
 import { getLocale, t } from "./i18n";
 import { liveWorking } from "./presence";
 import { registerWorker, setAppBadge } from "./push";
@@ -36,8 +36,8 @@ import type {
   WsMessage,
 } from "./types";
 
-/** Tab bar: chat · feed · ideas · goals · library. Memory, devices, connections and settings live behind the avatar. */
-export type Tab = "chat" | "feed" | "ideas" | "goals" | "library" | "memory" | "devices" | "connections" | "channels" | "skills" | "you" | "account" | "coding" | "avatar";
+/** Tab bar: chat · today · feed · ideas · goals · library. Memory, devices, connections and settings live behind the avatar. */
+export type Tab = "chat" | "today" | "feed" | "ideas" | "goals" | "library" | "memory" | "devices" | "connections" | "channels" | "skills" | "you" | "account" | "coding" | "avatar";
 /**
  * The page this app is framed in (the showcase's simulated phone), when it can be named: the
  * ancestor's origin where the browser exposes it, else the referrer's. A message to the parent
@@ -62,7 +62,7 @@ function tellParent(message: { type: string; [k: string]: unknown }): void {
   if (origin) window.parent.postMessage(message, origin);
 }
 
-const TAB_NAMES: Tab[] = ["chat", "feed", "ideas", "goals", "library", "memory", "devices", "connections", "channels", "skills", "you", "account", "coding", "avatar"];
+const TAB_NAMES: Tab[] = ["chat", "today", "feed", "ideas", "goals", "library", "memory", "devices", "connections", "channels", "skills", "you", "account", "coding", "avatar"];
 
 /** A coding run being followed live: the run itself and the steps that arrived so far. */
 export interface CodingLive {
@@ -103,6 +103,7 @@ export interface AppState {
   goals: Goal[];
   settings: SettingsView | null;
   goalsVersion: number;
+  tasksVersion: number;
   memoryVersion: number;
   /** Bumped when a reminder or routine is set, fires or is cancelled. */
   remindersVersion: number;
@@ -230,6 +231,7 @@ const initial: AppState = {
   goals: [],
   settings: null,
   goalsVersion: 0,
+  tasksVersion: 0,
   memoryVersion: 0,
   remindersVersion: 0,
   calendarVersion: 0,
@@ -530,6 +532,8 @@ function applyWs(state: AppState, msg: WsMessage): AppState {
     }
     case "goals":
       return { ...state, goalsVersion: state.goalsVersion + 1 };
+    case "tasks":
+      return { ...state, tasksVersion: state.tasksVersion + 1 };
     case "memory":
       return { ...state, memoryVersion: state.memoryVersion + 1 };
     case "reminders":
@@ -805,10 +809,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // the locale of these screens rides along: the agent answers in it rather than
     // guessing from the script of one message
     const language = getLocale();
+    const timezone = clientTimezone();
     try {
       // attachments go over REST so a failure (a path gone, a full disk) comes back as an error
-      if (files.length > 0 || !wsRef.current?.send({ kind: "send", thread, text, language })) {
-        await api.send(thread, text, files, language);
+      if (files.length > 0 || !wsRef.current?.send({ kind: "send", thread, text, language, timezone })) {
+        await api.send(thread, text, files, language, "", timezone);
       }
     } catch (e) {
       if (e instanceof AuthError) dispatch({ type: "authError" });
@@ -819,7 +824,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!text.trim() && files.length === 0) return;
     try {
       // over REST: a refusal (signed out, the relay down) comes back as an error with its sentence
-      await api.send(thread, text, files, getLocale(), "cloud");
+      await api.send(thread, text, files, getLocale(), "cloud", clientTimezone());
     } catch (e) {
       if (e instanceof AuthError) dispatch({ type: "authError" });
       throw e;

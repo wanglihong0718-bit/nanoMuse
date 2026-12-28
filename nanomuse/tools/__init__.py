@@ -8,6 +8,7 @@ from nanomuse.tools.goal_tools import Goals
 from nanomuse.tools.mcp_tools import MCPManager, MCPTool
 from nanomuse.tools.memory_tools import Forget, ProfileDoc, Recall, Remember
 from nanomuse.tools.reminder_tools import Reminders
+from nanomuse.tools.task_tools import Tasks
 from nanomuse.tools.shell import PythonExecute, Shell
 from nanomuse.tools.skills_tool import Skills
 from nanomuse.tools.terminate import AskUser, Terminate
@@ -37,6 +38,7 @@ __all__ = [
     "Shell",
     "Skills",
     "Terminate",
+    "Tasks",
     "ToolCollection",
     "WebFetch",
     "WebSearch",

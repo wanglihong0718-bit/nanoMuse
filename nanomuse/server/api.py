@@ -9,7 +9,7 @@
     DELETE /api/approvals/grants/{key}    revoke one (key = "tool" or "tool:target")
     GET  /api/goals  POST /api/goals  GET|PATCH|DELETE /api/goals/{id}  POST /api/goals/{id}/advance|steps|check-in
     POST /api/goals/{id}/proposal/accept  DELETE /api/goals/{id}/proposal   the agent's plan change
-    GET  /api/memory  POST /api/memory  DELETE /api/memory/{id}
+    GET  /api/memory  POST /api/memory  PATCH /api/memory/{id}  DELETE /api/memory/{id}
     POST /api/memory/tidy (?dry_run=1)   GET /api/memory/changes   POST /api/memory/changes/{id}/restore
     GET  /api/ideas (?refresh=1)
     GET  /api/activity                   audit tail + approvals granted
@@ -131,6 +131,8 @@ class SendBody(BaseModel):
     # "cloud": *Use nanoMuse Cloud this time*; this one turn runs on the account's recommended
     # chat model, the next is back on the configured model. 401 `signed_out` when signed out.
     via: str = Field("", max_length=20)
+    # IANA timezone reported by the sending client, e.g. Asia/Shanghai.
+    timezone: str = Field("", max_length=64)
 
 
 class ThreadBody(BaseModel):
@@ -207,6 +209,7 @@ class GoalBody(BaseModel):
     category: str = ""
     due: str = ""
     check_in: str = ""
+    timezone: str = Field(default="", max_length=64)
 
 
 class GoalPatch(BaseModel):
@@ -221,6 +224,7 @@ class GoalPatch(BaseModel):
     category: str | None = None
     due: str | None = None
     check_in: str | None = None
+    timezone: str | None = Field(default=None, max_length=64)
 
 
 class StepBody(BaseModel):
@@ -233,6 +237,22 @@ class ReminderBody(BaseModel):
     at: str = ""
     repeat: str = ""
     thread: str = ""
+    timezone: str = Field(default="", max_length=64)
+
+
+class TaskBody(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    description: str = Field(default="", max_length=4000)
+    due_at: str = Field(default="", max_length=80)
+    priority: str = "normal"
+
+
+class TaskPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=4000)
+    due_at: str | None = Field(default=None, max_length=80)
+    priority: str | None = None
+    status: str | None = None
 
 
 class TriggerBody(BaseModel):
@@ -246,6 +266,11 @@ class TriggerBody(BaseModel):
 class MemoryBody(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
     category: str = "profile"
+
+
+class MemoryPatchBody(BaseModel):
+    content: str | None = Field(default=None, min_length=1, max_length=2000)
+    category: str | None = Field(default=None, max_length=80)
 
 
 class SentinelReviewBody(BaseModel):
@@ -729,7 +754,8 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
         thread = _thread_or_404(thread_id)
         try:
             event = svc.send(
-                thread.id, body.text, files=body.files, language=body.language, via=body.via
+                thread.id, body.text, files=body.files, language=body.language, via=body.via,
+                timezone=body.timezone,
             )
         except (ValueError, PermissionError) as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -769,6 +795,8 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
 
     @app.post("/api/goals", dependencies=dep)
     async def create_goal(body: GoalBody) -> dict[str, Any]:
+        if body.check_in and not body.timezone:
+            raise HTTPException(400, "timezone is required for a goal check-in cadence")
         try:
             goal = svc.app.goals.create(
                 body.title,
@@ -777,6 +805,7 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 category=body.category,
                 due=body.due,
                 check_in=body.check_in,
+                timezone=body.timezone,
             )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -789,7 +818,19 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
 
     @app.patch("/api/goals/{goal_id}", dependencies=dep)
     async def patch_goal(goal_id: str, body: GoalPatch) -> dict[str, Any]:
-        _goal_or_404(goal_id)
+        current_goal = _goal_or_404(goal_id)
+        if body.check_in and (
+            body.timezone == ""
+            or (body.timezone is None and not current_goal.timezone)
+        ):
+            raise HTTPException(400, "timezone is required for a goal check-in cadence")
+        if (
+            body.timezone == ""
+            and body.timezone is not None
+            and current_goal.check_in
+            and body.check_in is None
+        ):
+            raise HTTPException(400, "clear the check-in cadence before removing its timezone")
         store = svc.app.goals
         try:
             if body.status:
@@ -800,7 +841,14 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 store.update_step(goal_id, body.step_index, body.step_status, body.step_note)
             if any(
                 v is not None
-                for v in (body.title, body.description, body.category, body.due, body.check_in)
+                for v in (
+                    body.title,
+                    body.description,
+                    body.category,
+                    body.due,
+                    body.check_in,
+                    body.timezone,
+                )
             ):
                 store.update(
                     goal_id,
@@ -809,6 +857,7 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                     category=body.category,
                     due=body.due,
                     check_in=body.check_in,
+                    timezone=body.timezone,
                 )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -878,7 +927,8 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
     async def create_reminder(body: ReminderBody) -> dict[str, Any]:
         try:
             item = svc.create_reminder(
-                body.text, at=body.at, repeat=body.repeat, kind=body.kind, thread=body.thread
+                body.text, at=body.at, repeat=body.repeat, kind=body.kind, thread=body.thread,
+                timezone=body.timezone,
             )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
@@ -902,6 +952,45 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
                 raise HTTPException(404, "no such reminder")
             raise HTTPException(409, "already finished")
         return item.to_dict()
+
+    # ------------------------------------------------------------------ standalone tasks
+    @app.get("/api/tasks", dependencies=dep)
+    async def list_tasks(all: bool = False) -> list[dict[str, Any]]:
+        """List independent checklist tasks; these are not reminders or goal steps."""
+        return [item.to_dict() for item in svc.app.tasks.list(None if all else "open")]
+
+    @app.post("/api/tasks", dependencies=dep)
+    async def create_task(body: TaskBody) -> dict[str, Any]:
+        try:
+            item = svc.app.tasks.create(
+                body.title, description=body.description, due_at=body.due_at,
+                priority=body.priority,
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        svc.bus.publish({"kind": "tasks"})
+        return item.to_dict()
+
+    @app.patch("/api/tasks/{task_id}", dependencies=dep)
+    async def update_task(task_id: str, body: TaskPatch) -> dict[str, Any]:
+        changes = body.model_dump(exclude_unset=True)
+        if not changes:
+            raise HTTPException(400, "empty task update")
+        try:
+            item = svc.app.tasks.update(task_id, **changes)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if item is None:
+            raise HTTPException(404, "no such task")
+        svc.bus.publish({"kind": "tasks"})
+        return item.to_dict()
+
+    @app.delete("/api/tasks/{task_id}", dependencies=dep)
+    async def delete_task(task_id: str) -> dict[str, Any]:
+        if not svc.app.tasks.delete(task_id):
+            raise HTTPException(404, "no such task")
+        svc.bus.publish({"kind": "tasks"})
+        return {"ok": True}
 
     # ------------------------------------------------------------------ triggers
     @app.get("/api/triggers", dependencies=dep)
@@ -998,6 +1087,25 @@ def create_app(settings: Settings, service: MuseService | None = None) -> FastAP
         if svc.app.memory is None:
             raise HTTPException(400, "memory is disabled")
         item = svc.app.memory.add(body.content, body.category or "profile", source="user")
+        svc.bus.publish({"kind": "memory"})
+        return item.__dict__
+
+    @app.patch("/api/memory/{memory_id}", dependencies=dep)
+    async def update_memory(memory_id: str, body: MemoryPatchBody) -> dict[str, Any]:
+        if svc.app.memory is None:
+            raise HTTPException(400, "memory is disabled")
+        if body.content is None and body.category is None:
+            raise HTTPException(400, "provide content or category")
+        current = svc.app.memory.get(memory_id)
+        if current is None:
+            raise HTTPException(404, "no such memory")
+        item = svc.app.memory.update(
+            memory_id,
+            body.content if body.content is not None else current.content,
+            body.category,
+        )
+        if item is None:
+            raise HTTPException(404, "no such memory")
         svc.bus.publish({"kind": "memory"})
         return item.__dict__
 
@@ -2336,6 +2444,7 @@ async def _handle_ws_message(
                 files=[str(f) for f in files][:10] if isinstance(files, list) else None,
                 language=str(data.get("language") or "")[:20],
                 via=str(data.get("via") or "")[:20],
+                timezone=str(data.get("timezone") or "")[:64],
             )
         elif kind == "approval":
             approval_id = str(data.get("id", ""))

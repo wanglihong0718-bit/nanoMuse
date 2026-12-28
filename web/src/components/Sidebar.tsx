@@ -1,4 +1,4 @@
-import { Bug, LayoutGrid, Lightbulb, Menu, MessageCircle, MonitorSmartphone, Newspaper, Search, SlidersHorizontal, SquareCheckBig, TerminalSquare, UserRound, Wrench, X } from "lucide-react";
+import { CalendarDays, Bug, LayoutGrid, Lightbulb, Menu, MessageCircle, MonitorSmartphone, Newspaper, Search, SlidersHorizontal, SquareCheckBig, TerminalSquare, UserRound, Wrench, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { desktopBridge } from "../desktop";
 import { useDeveloperTools } from "../devtools";
@@ -56,6 +56,7 @@ export function Sidebar() {
 
   const rail: Array<{ id: Tab; label: string; icon: ReactNode; badge?: number; dot?: boolean }> = [
     { id: "chat", label: "Chat", icon: <MessageCircle size={21} />, badge: pendingApprovals },
+    { id: "today", label: "Today", icon: <CalendarDays size={21} /> },
     { id: "feed", label: "Feed", icon: <Newspaper size={21} />, badge: feedUnseen },
     { id: "ideas", label: "Ideas", icon: <Lightbulb size={21} /> },
     { id: "goals", label: "Goals", icon: <SquareCheckBig size={21} />, badge: proposals },

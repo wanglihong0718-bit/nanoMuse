@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { closeOutcome, connectWs, failureDetail, WS_GONE, WS_UNAUTHORIZED } from "./api";
+import { api, closeOutcome, connectWs, failureDetail, WS_GONE, WS_UNAUTHORIZED } from "./api";
 
 /** A WebSocket stand-in the test closes by hand. */
 class FakeSocket {
@@ -26,6 +26,66 @@ function stubWindow(location: { protocol: string; host: string }) {
   vi.stubGlobal("location", full);
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
 }
+
+describe("chat send timezone", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("adds the browser timezone to direct reminder creation", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.createReminder({ text: "Daily briefing", repeat: "daily 08:00" });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
+  it("adds the browser timezone when creating a goal with a check-in cadence", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.createGoal({ title: "Daily reading", check_in: "daily 08:00" });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
+  it("adds the browser timezone when changing a goal check-in cadence", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.patchGoal("goal-1", { check_in: "weekdays 09:00" });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
+  it("includes the browser IANA timezone in the REST request", async () => {
+    stubWindow({ protocol: "http:", host: "127.0.0.1:8787" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await api.send("main", "remind me tomorrow", [], "en", "", "Asia/Shanghai");
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body).toMatchObject({
+      text: "remind me tomorrow",
+      language: "en",
+      timezone: "Asia/Shanghai",
+    });
+  });
+});
 
 describe("failureDetail", () => {
   it("keeps the runtime's sentence", () => {

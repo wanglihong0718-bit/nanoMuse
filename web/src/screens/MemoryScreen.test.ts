@@ -92,6 +92,43 @@ describe("MemoryScreen recent changes", () => {
   });
 });
 
+describe("MemoryScreen editing", () => {
+  it("saves edits through the shared memory PATCH API", async () => {
+    const original: MemoryItem = {
+      id: "memory-edit",
+      content: "Prefers tea",
+      category: "preference",
+      created_at: "2026-10-20T12:00:00Z",
+      source: "user",
+    };
+    const updated: MemoryItem = {
+      ...original,
+      content: "Prefers green tea",
+      category: "future_category",
+      updated_at: "2026-10-21T12:00:00Z",
+    };
+    vi.mocked(api.memory).mockResolvedValueOnce([original]).mockResolvedValue([updated]);
+    vi.spyOn(api, "updateMemory").mockResolvedValue(updated);
+    await act(async () => { screen = create(createElement(MemoryScreen)); });
+
+    await act(async () => {
+      screen.root.findByProps({ "aria-label": "Edit memory" }).props.onClick();
+    });
+    await act(async () => {
+      screen.root.findByType("textarea").props.onChange({ target: { value: "Prefers green tea" } });
+      screen.root.findByType("select").props.onChange({ target: { value: "future_category" } });
+    });
+    const save = screen.root.findAllByType("button").find((button) =>
+      String(button.props.className ?? "").includes("bg-accent"),
+    );
+    expect(save).toBeDefined();
+    await act(async () => { save?.props.onClick(); });
+
+    expect(api.updateMemory).toHaveBeenCalledWith("memory-edit", "Prefers green tea", "future_category");
+    expect(renderedText()).toContain("Prefers green tea");
+  });
+});
+
 describe("MemoryScreen reload race", () => {
   const remembered: MemoryItem = {
     id: "remembered", content: "Keep this memory", category: "profile",

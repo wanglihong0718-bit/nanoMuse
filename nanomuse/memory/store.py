@@ -190,8 +190,12 @@ class MemoryStore:
         if item is None:
             return None
         was_feedback = item.category == "approval_feedback"
+        before = copy_item(item)
+        next_category = category or item.category
+        if content == item.content and next_category == item.category:
+            return item
         item.content = content
-        item.category = category or item.category
+        item.category = next_category
         item.updated_at = _now()
         with self._conn:
             self._conn.execute(
@@ -207,6 +211,7 @@ class MemoryStore:
                     content_hash(content),
                 ),
             )
+            self._log("rewrite", [before], item, "Edited by user")
         return item
 
     def get(self, memory_id: str) -> MemoryItem | None:

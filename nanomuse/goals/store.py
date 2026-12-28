@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 if TYPE_CHECKING:
     from nanomuse.goals.evaluation import Contract
@@ -78,22 +79,38 @@ def next_check_in(spec: str, after: datetime | None = None) -> datetime | None:
     if parsed is None:
         return None
     cadence, anchor, hour, minute = parsed
-    now = (after or datetime.now()).astimezone()
+    now = after if after is not None else datetime.now().astimezone()
+    if now.tzinfo is None:
+        now = now.astimezone()
     if cadence == "weekly" and anchor is None:
         anchor = now.weekday()  # "weekly" alone: same weekday as today
     day = now.date()
     for _ in range(62):  # two months is enough to hit any monthly anchor
         candidate = datetime(day.year, day.month, day.day, hour, minute, tzinfo=now.tzinfo)
+        # ZoneInfo permits constructing a wall time inside a DST gap. Round-trip
+        # through UTC so a nonexistent time moves forward by the size of the gap;
+        # ambiguous fall-back times consistently use the first occurrence (fold=0).
+        candidate = candidate.astimezone(UTC).astimezone(now.tzinfo)
         fits = (
             cadence == "daily"
             or (cadence == "weekdays" and day.weekday() < 5)
             or (cadence == "weekly" and day.weekday() == anchor)
             or (cadence == "monthly" and day.day == (anchor or 1))
         )
-        if fits and candidate > now:
+        if fits and candidate.astimezone(UTC) > now.astimezone(UTC):
             return candidate
         day += timedelta(days=1)
     return None
+
+
+def _clean_timezone(value: str) -> str:
+    timezone = (value or "").strip()
+    if timezone:
+        try:
+            ZoneInfo(timezone)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"unknown IANA timezone {timezone!r}") from exc
+    return timezone
 
 
 def parse_due(value: str) -> date | None:
@@ -133,6 +150,9 @@ class Goal:
     next_check_in: str = ""
     # a plan change the agent suggested and the user has not answered yet
     proposal: dict | None = None
+    # IANA zone for this goal's recurring check-in cadence; empty keeps legacy
+    # server-local behavior.
+    timezone: str = ""
 
     @property
     def next_step(self) -> Step | None:
@@ -165,7 +185,8 @@ class Goal:
         if self.due:
             meta.append(f"due={self.due}" + (" OVERDUE" if self.overdue else ""))
         if self.check_in:
-            meta.append(f"check_in={self.check_in!r}")
+            zone_label = self.timezone or "server-local (legacy)"
+            meta.append(f"check_in={self.check_in!r} @ {zone_label}")
         lines = [f"Goal {self.id}: {self.title}  ({', '.join(meta)})"]
         if self.description:
             lines.append(f"  {self.description}")
@@ -223,6 +244,7 @@ class GoalStore:
             ("check_in", "TEXT NOT NULL DEFAULT ''"),
             ("next_check_in", "TEXT NOT NULL DEFAULT ''"),
             ("proposal", "TEXT NOT NULL DEFAULT ''"),
+            ("timezone", "TEXT NOT NULL DEFAULT ''"),
         ):
             if column not in have:
                 self._conn.execute(f"ALTER TABLE goals ADD COLUMN {column} {decl}")
@@ -240,6 +262,7 @@ class GoalStore:
         category: str = "",
         due: str = "",
         check_in: str = "",
+        timezone: str = "",
     ) -> Goal:
         title = title.strip()
         if not title:
@@ -247,12 +270,19 @@ class GoalStore:
         category = _clean_category(category)
         due = _clean_due(due)
         check_in = _clean_check_in(check_in)
+        timezone = _clean_timezone(timezone)
+        zone = ZoneInfo(timezone) if timezone else None
         gid = "g_" + uuid.uuid4().hex[:6]
         now = _now()
-        nxt = next_check_in(check_in) if check_in else None
+        nxt = (
+            next_check_in(check_in, after=datetime.now(zone) if zone else None)
+            if check_in
+            else None
+        )
         self._conn.execute(
             "INSERT INTO goals (id,title,description,status,notes,created_at,updated_at,"
-            "category,due,check_in,next_check_in,proposal) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            "category,due,check_in,next_check_in,proposal,timezone) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 gid,
                 title,
@@ -266,6 +296,7 @@ class GoalStore:
                 check_in,
                 nxt.astimezone(UTC).isoformat(timespec="seconds") if nxt else "",
                 "",
+                timezone,
             ),
         )
         for i, step in enumerate(steps or [], start=1):
@@ -314,6 +345,7 @@ class GoalStore:
             check_in=row["check_in"],
             next_check_in=row["next_check_in"],
             proposal=proposal,
+            timezone=row["timezone"] if "timezone" in row.keys() else "",
         )
 
     def list(self, status: str | None = None, category: str | None = None) -> list[Goal]:
@@ -337,6 +369,7 @@ class GoalStore:
         category: str | None = None,
         due: str | None = None,
         check_in: str | None = None,
+        timezone: str | None = None,
     ) -> Goal | None:
         """Change the goal's own fields (not its steps). ``""`` clears due / check_in."""
         goal = self.get(goal_id)
@@ -351,9 +384,19 @@ class GoalStore:
             fields["category"] = _clean_category(category)
         if due is not None:
             fields["due"] = _clean_due(due)
+        if timezone is not None:
+            fields["timezone"] = _clean_timezone(timezone)
         if check_in is not None:
             fields["check_in"] = _clean_check_in(check_in)
-            nxt = next_check_in(fields["check_in"]) if fields["check_in"] else None
+        if check_in is not None or timezone is not None:
+            effective_timezone = fields.get("timezone", goal.timezone)
+            zone = ZoneInfo(effective_timezone) if effective_timezone else None
+            cadence = fields.get("check_in", goal.check_in)
+            nxt = (
+                next_check_in(cadence, after=datetime.now(zone) if zone else None)
+                if cadence
+                else None
+            )
             fields["next_check_in"] = (
                 nxt.astimezone(UTC).isoformat(timespec="seconds") if nxt else ""
             )
@@ -533,10 +576,15 @@ class GoalStore:
             return None
         if occurrence and goal.next_check_in != occurrence:
             return goal
-        after = (now or datetime.now(UTC)).astimezone()
+        zone = (
+            ZoneInfo(goal.timezone)
+            if goal.timezone
+            else (now or datetime.now(UTC)).astimezone().tzinfo
+        )
+        after = (now or datetime.now(UTC)).astimezone(zone)
         if goal.next_check_in:
-            scheduled = datetime.fromisoformat(goal.next_check_in).astimezone()
-            after = max(after, scheduled)
+            scheduled = datetime.fromisoformat(goal.next_check_in).astimezone(zone)
+            after = max((after, scheduled), key=lambda value: value.astimezone(UTC))
         nxt = next_check_in(goal.check_in, after=after) if goal.check_in else None
         self._conn.execute(
             "UPDATE goals SET next_check_in = ? WHERE id = ?",

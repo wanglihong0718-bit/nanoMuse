@@ -1,3 +1,19 @@
+export type StandaloneTaskStatus = "open" | "done";
+export type TaskPriority = "low" | "normal" | "high";
+
+export interface StandaloneTask {
+  id: string;
+  title: string;
+  description: string;
+  status: StandaloneTaskStatus;
+  priority: TaskPriority;
+  due_at: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
 export type RiskLevel = "safe" | "moderate" | "sensitive";
 
 interface BaseEvent {
@@ -776,6 +792,7 @@ export interface Goal {
   overdue: boolean;
   /** Reminder cadence such as "daily 08:00" or "weekly mon 09:00", or "". */
   check_in: string;
+  timezone?: string | null;
   next_check_in: string | null;
   proposal: GoalProposal | null;
   created_at: string;
@@ -1473,7 +1490,7 @@ export interface UpcomingData {
     progress: { done: number; total: number };
   }>;
   /** Goal check-ins, soonest first. */
-  check_ins: Array<{ goal_id: string; title: string; at: string; cadence: string }>;
+  check_ins: Array<{ goal_id: string; title: string; at: string; cadence: string; timezone?: string | null }>;
   /** Reminders and routines: active ones soonest first, then recently finished. */
   reminders: Reminder[];
   /** Triggers: work that starts when something happens. */
@@ -1527,6 +1544,8 @@ export interface Reminder {
   next_at: string | null;
   /** "" for a one-off, else a cadence such as "daily 08:00". */
   repeat: string;
+  /** IANA timezone used to interpret this reminder, or null for legacy server-local records. */
+  timezone?: string | null;
   created_at: string;
   last_fired_at: string | null;
   fired: number;
@@ -1567,6 +1586,7 @@ export type WsMessage =
   | { kind: "goals" }
   | { kind: "memory" }
   | { kind: "reminders" }
+  | { kind: "tasks" }
   | { kind: "triggers" }
   | { kind: "calendar"; calendar: CalendarData }
   | { kind: "feed_posts" }
