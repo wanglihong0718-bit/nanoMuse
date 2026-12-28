@@ -1317,9 +1317,18 @@ def test_goal_check_ins_and_proposals_api(server):
 
     # a check-in is a message from the agent, delivered whatever the proactivity level says
     client.put("/api/settings", json={"profile": {"proactivity": "off"}})
+    published: list[dict[str, Any]] = []
+    original_publish = service.bus.publish
+
+    def record_publish(event: dict[str, Any]) -> None:
+        published.append(event)
+        original_publish(event)
+
+    service.bus.publish = record_publish
     llm.script.append(LLMResponse(content="Morning! Did the walk happen today?"))
     assert client.post(f"/api/goals/{g['id']}/check-in").status_code == 200
     said = wait_for(lambda: events_of(client, kind="assistant"))[0]
+    assert any(event.get("kind") == "goals" for event in published)
     assert said["about"] == "Check-in: Walk every morning" and not said.get("quiet")
     sent = llm.calls[-1]["messages"][-1].content
     assert "check-in time" in sent and "Walk every morning" in sent
