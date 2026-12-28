@@ -355,3 +355,11 @@ The earlier phase entries above are chronological snapshots. The following later
 - Android and iOS native agent prompts use the device timezone (TimeZone.getDefault().id / TimeZone.current.identifier) and explicitly instruct the agent to resolve relative dates, times, reminders, and recurring schedules in that timezone.
 - The reminder record stores the selected IANA timezone, so future recurring executions do not depend on the device remaining online or on the server's timezone. The active chat's transient timezone context is refreshed on each Web message; after a restart the next message supplies it again.
 - If no client timezone is available, the agent must not infer it from the server. It should ask before creating a recurring schedule.
+
+## Cross-device freshness follow-up (2026-12-28)
+
+- Android structured Memory and Today now reload immediately whenever their screens enter the foreground and then refresh every 60 seconds while the app remains resumed. The periodic loop is cancelled automatically when the screen is no longer resumed.
+- iOS Today reloads its app-server snapshot when the app returns to the active scene, in addition to its existing initial load and pull-to-refresh behavior.
+- These are bounded polling/foreground-refresh fallbacks, not a live push subscription. A change on another device may take up to 60 seconds to appear on an active Android screen; iOS Today refreshes on foreground entry or manual pull-to-refresh.
+- The server-side memory add/edit/delete/tidy/restore paths were audited: each mutation path publishes `kind=memory`; tidy dry-runs do not mutate or publish. Reminder create/cancel/final delivery publish `kind=reminders`; task CRUD publishes `kind=tasks`. Goal check-in completion now also publishes `kind=goals`.
+- Still unverified: Android/iOS compile and lifecycle behavior on actual devices, and end-to-end refresh timing across two paired clients. No build or test pass is claimed.
