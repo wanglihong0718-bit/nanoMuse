@@ -155,7 +155,7 @@ private fun StructuredMemoryTab(
         loading = false
     }
 
-    LaunchedEffect(lifecycleOwner, credentials.baseUrl, credentials.token) {
+    LaunchedEffect(lifecycleOwner, credentials.baseUrl, credentials.token, showHistory) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             refresh()
             while (true) {
