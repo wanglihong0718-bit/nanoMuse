@@ -57,6 +57,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -136,6 +137,7 @@ private fun ConnectedTodayTab(
     bottomInset: androidx.compose.ui.unit.Dp,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val client = remember { AppServerTodayClient() }
     var snapshot by remember { mutableStateOf<TodaySnapshot?>(null) }
@@ -169,7 +171,15 @@ private fun ConnectedTodayTab(
         loading = false
     }
 
-    LaunchedEffect(credentials.baseUrl, credentials.token) { refresh() }
+    LaunchedEffect(lifecycleOwner, credentials.baseUrl, credentials.token) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            refresh()
+            while (true) {
+                delay(60_000)
+                refresh()
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(ChatColors.background)) {
         header()
